@@ -1,8 +1,8 @@
 #pragma once
 
-#pragma comment(lib, "shcore.lib") // Link shcore.lib for SetProcessDpiAwareness
+#pragma comment(lib, "shcore.lib")
 
-#include <shellscalingapi.h> // For SetProcessDpiAwareness
+#include <shellscalingapi.h>
 
 #include "StandardIncludes.h"
 
@@ -18,15 +18,32 @@ enum class WindowMode
     WINDOWED,
     WINDOWED_BORDERLESS,
     WINDOWED_BORDERLESS_FULLSCREEN,
-    FULLSCREEN_EXCLUSIVE // Not implemented yet, we need DirectX for that
+    FULLSCREEN_EXCLUSIVE
 };
 
 class WindowController : public Singleton<WindowController>
 {
 public:
+
     // Constructor/Destructor
     WindowController();
     virtual ~WindowController() {}
+
+    // Accessors
+    HWND GetHWND() const
+    {
+        return m_hwnd;
+    }
+
+    int GetWindowWidth() const
+    {
+        return m_windowWidth;
+    }
+
+    int GetWindowHeight() const
+    {
+        return m_windowHeight;
+    }
 
     // Methods
     void Create(
@@ -36,6 +53,7 @@ public:
     );
 
 private:
+
     // Methods
     void RegClass(HINSTANCE _hInstance);
     void GetPrimaryMonitorResolution();
@@ -61,6 +79,7 @@ private:
     int m_windowPosY;
     int m_windowWidth;
     int m_windowHeight;
+
     int m_monitorWidth;
     int m_monitorHeight;
 };

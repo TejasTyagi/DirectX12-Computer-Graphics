@@ -1,4 +1,5 @@
 #include "WindowController.h"
+#include "Renderer.h"
 
 WindowController::WindowController()
 {
@@ -205,40 +206,48 @@ void WindowController::Initialize(
         "Failed to update window."
     );
 }
-
 LRESULT CALLBACK WndProc(
     HWND _hWnd,
     UINT _message,
     WPARAM _wParam,
-    LPARAM _lParam
-)
+    LPARAM _lParam)
 {
     bool processed = true;
 
     switch (_message)
     {
     case WM_DESTROY:
-
+    {
         PostQuitMessage(0);
-
-        return 0;
+        break;
+    }
 
     case WM_KEYUP:
-
+    {
         if (_wParam == VK_ESCAPE)
         {
             PostQuitMessage(0);
-
-            return 0;
+        }
+        else
+        {
+            processed = false;
         }
 
         break;
+    }
 
-    default:
-
-        processed = false;
+    case WM_PAINT:
+    {
+        Renderer::GetInstance().Render();
 
         break;
+    }
+
+    default:
+    {
+        processed = false;
+        break;
+    }
     }
 
     if (!processed)
@@ -247,8 +256,7 @@ LRESULT CALLBACK WndProc(
             _hWnd,
             _message,
             _wParam,
-            _lParam
-        );
+            _lParam);
     }
 
     return 0;
