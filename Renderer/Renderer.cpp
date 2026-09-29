@@ -33,6 +33,10 @@ Renderer::Renderer()
         m_bgColor,
         0,
         sizeof(float) * 4);
+
+	m_viewport = {};
+
+	m_scissorRect = {};
 }
 
 
@@ -73,6 +77,10 @@ void Renderer::ConfigurePipeline(
 
     CreateFence();
 
+	CreateViewport(
+		_wWidth,
+		_wHeight);  
+
     // Do not support fullscreen transitions yet
     m_factory->MakeWindowAssociation(
         _hwnd,
@@ -81,6 +89,15 @@ void Renderer::ConfigurePipeline(
     m_initialized = true;
 }
 
+void Renderer::CreateViewport(
+	int _wWidth,
+	int _wHeight)
+{
+    m_viewport = CD3DX12_VIEWPORT(0.0f, 0.0f, static_cast<float>(_wWidth), static_cast<float>(_wHeight));
+
+    m_scissorRect = CD3DX12_RECT(0, 0, static_cast<LONG>(_wWidth), static_cast<LONG>(_wHeight));
+
+}
 
 UINT Renderer::EnableDebugLayer()
 {
@@ -435,15 +452,15 @@ void Renderer::CreateFence()
 }
 
 
-void Renderer::Render()
+void Renderer::Render(IRenderable* _renderable)
 {
     if (!m_initialized)
     {
         return;
     }
 
-    PopulateCommandList();
-
+    PopulateCommandList(_renderable);
+        
     ID3D12CommandList*
         ppCommandLists[] =
     {
@@ -484,7 +501,7 @@ void Renderer::Destroy()
 }
 
 
-void Renderer::PopulateCommandList()
+void Renderer::PopulateCommandList(IRenderable* _renderable)
 {
     M_ASSERT(
         SUCCEEDED(
@@ -494,8 +511,7 @@ void Renderer::PopulateCommandList()
     M_ASSERT(
         SUCCEEDED(
             m_commandList->Reset(
-                m_commandAllocator.Get(),
-                nullptr)),
+                m_commandAllocator.Get(),_renderable->GetShader()->GetPipelineState().Get())),
         "Failed to reset command list.");
 
     auto barrier =
@@ -530,11 +546,26 @@ void Renderer::PopulateCommandList()
             nullptr);
 
     m_commandList->
+        RSSetViewports(
+            1,
+            &m_viewport);
+
+	m_commandList->
+        RSSetScissorRects(
+            1,
+			&m_scissorRect);
+
+	_renderable->GetShader()->SetPipelineState(m_commandList.Get());
+
+
+    m_commandList->
         ClearRenderTargetView(
             rtvHandle,
             m_bgColor,
             0,
             nullptr);
+
+    _renderable->Render(m_commandList.Get());
 
     barrier =
         CD3DX12_RESOURCE_BARRIER::

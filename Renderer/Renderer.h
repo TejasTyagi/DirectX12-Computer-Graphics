@@ -38,7 +38,7 @@ public:
         int _wWidth,
         int _wHeight);
 
-    void Render();
+    void Render(IRenderable* _renderable);
     void Destroy();
 
 private:
@@ -67,7 +67,9 @@ private:
 
     void CreateFence();
 
-    void PopulateCommandList();
+    void CreateViewport(int _wWidth, int _wHeight);
+
+    void PopulateCommandList(IRenderable* _renderable);
 
     void WaitForPreviousFrame();
 
@@ -95,6 +97,10 @@ private:
         m_commandList;
 
     ComPtr<ID3D12Fence> m_fence;
+
+	CD3DX12_VIEWPORT m_viewport;
+
+	CD3DX12_RECT m_scissorRect;
 
     UINT m_frameIndex;
 

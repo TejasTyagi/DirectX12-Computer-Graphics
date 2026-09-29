@@ -236,13 +236,6 @@ LRESULT CALLBACK WndProc(
         break;
     }
 
-    case WM_PAINT:
-    {
-        Renderer::GetInstance().Render();
-
-        break;
-    }
-
     default:
     {
         processed = false;

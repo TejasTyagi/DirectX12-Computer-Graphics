@@ -49,6 +49,20 @@ void GameController::Run()
 {
     m_toolsC->ShowForm();
 
+    Shader shader = Shader();
+
+    shader.Initialize(
+        L"C:\\Users\\tejas\\source\\repos\\DX12\\Renderer\\shaders.hlsl",
+        m_renderer->GetDevice().Get()
+    );
+
+    Mesh mesh = Mesh();
+
+    mesh.Initialize(
+        m_renderer->GetDevice().Get(),
+        &shader
+    );
+
     // Main message loop
     MSG msg = {};
 
@@ -68,20 +82,18 @@ void GameController::Run()
             DispatchMessage(
                 &msg);
         }
+        else
+        {
+            m_renderer->GetBGColor()[0] =
+                (float)m_toolsC->GetRedData();
 
-        m_renderer->
-            GetBGColor()[0] =
-            (float)
-            m_toolsC->GetRedData();
+            m_renderer->GetBGColor()[1] =
+                (float)m_toolsC->GetGreenData();
 
-        m_renderer->
-            GetBGColor()[1] =
-            (float)
-            m_toolsC->GetGreenData();
+            m_renderer->GetBGColor()[2] =
+                (float)m_toolsC->GetBlueData();
 
-        m_renderer->
-            GetBGColor()[2] =
-            (float)
-            m_toolsC->GetBlueData();
+            m_renderer->Render(&mesh);
+        }
     }
 }
