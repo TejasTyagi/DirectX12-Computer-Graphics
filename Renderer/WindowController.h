@@ -45,6 +45,11 @@ public:
         return m_windowHeight;
     }
 
+    bool* GetKeyStates()
+    {
+        return m_keyStates;
+    }
+
     // Methods
     void Create(
         HINSTANCE _hInstance,
@@ -79,7 +84,7 @@ private:
     int m_windowPosY;
     int m_windowWidth;
     int m_windowHeight;
-
     int m_monitorWidth;
     int m_monitorHeight;
+	bool m_keyStates[256];  
 };

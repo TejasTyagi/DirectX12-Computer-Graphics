@@ -1,4 +1,5 @@
 #include "GameController.h"
+#include "Unit.h"
 
 
 GameController::GameController()
@@ -6,6 +7,8 @@ GameController::GameController()
     m_windowC = nullptr;
 
     m_renderer = nullptr;
+
+    m_camera = nullptr;
 
     m_toolsC = nullptr;
 }
@@ -37,6 +40,12 @@ void GameController::Initialize(
         m_windowC->GetWindowWidth(),
         m_windowC->GetWindowHeight());
 
+    m_camera =
+        new Camera(
+            m_windowC->GetWindowWidth(),
+            m_windowC->GetWindowHeight()
+        );
+
 
     m_toolsC =
         &ToolsController::GetInstance();
@@ -52,23 +61,29 @@ void GameController::Run()
     Shader shader = Shader();
 
     shader.Initialize(
-        L"C:\\Users\\tejas\\source\\repos\\DX12\\Renderer\\shaders.hlsl",
-        m_renderer->GetDevice().Get()
+        L"shaders.hlsl",
+        m_renderer
+        ->GetDevice()
+        .Get()
     );
 
-    Mesh mesh = Mesh();
+    Unit unit = Unit();
 
-    mesh.Initialize(
-        m_renderer->GetDevice().Get(),
+    unit.Initialize(
+        m_renderer
+        ->GetDevice()
+        .Get(),
         &shader
     );
 
     // Main message loop
     MSG msg = {};
 
-    while (msg.message != WM_QUIT)
+    bool running = true;
+
+    while (running)
     {
-        if (
+        while (
             PeekMessage(
                 &msg,
                 NULL,
@@ -76,24 +91,141 @@ void GameController::Run()
                 0,
                 PM_REMOVE))
         {
+            if (
+                msg.message ==
+                WM_QUIT)
+            {
+                running = false;
+            }
+
             TranslateMessage(
-                &msg);
+                &msg
+            );
 
             DispatchMessage(
-                &msg);
+                &msg
+            );
         }
-        else
+
+        if (!running)
+            break;
+
+        m_renderer
+            ->GetBGColor()[0] =
+            (float)
+            m_toolsC->GetRedData();
+
+        m_renderer
+            ->GetBGColor()[1] =
+            (float)
+            m_toolsC->GetGreenData();
+
+        m_renderer
+            ->GetBGColor()[2] =
+            (float)
+            m_toolsC->GetBlueData();
+
+        auto pos =
+            unit.GetPosition();
+
+        auto rot =
+            unit.GetRotation();
+
+        auto scl =
+            unit.GetScale();
+
+        if (
+            m_windowC
+            ->GetKeyStates()
+            [VK_RIGHT])
         {
-            m_renderer->GetBGColor()[0] =
-                (float)m_toolsC->GetRedData();
-
-            m_renderer->GetBGColor()[1] =
-                (float)m_toolsC->GetGreenData();
-
-            m_renderer->GetBGColor()[2] =
-                (float)m_toolsC->GetBlueData();
-
-            m_renderer->Render(&mesh);
+            pos.x += 0.01f;
         }
+
+        if (
+            m_windowC
+            ->GetKeyStates()
+            [VK_LEFT])
+        {
+            pos.x -= 0.01f;
+        }
+
+        if (
+            m_windowC
+            ->GetKeyStates()
+            [VK_UP])
+        {
+            pos.y += 0.01f;
+        }
+
+        if (
+            m_windowC
+            ->GetKeyStates()
+            [VK_DOWN])
+        {
+            pos.y -= 0.01f;
+        }
+
+        if (
+            m_windowC
+            ->GetKeyStates()
+            ['Q'])
+        {
+            rot.y += 0.1f;
+        }
+
+        if (
+            m_windowC
+            ->GetKeyStates()
+            ['W'])
+        {
+            rot.y -= 0.1f;
+        }
+
+        if (
+            m_windowC
+            ->GetKeyStates()
+            ['A'])
+        {
+            scl.x -= 0.1f;
+        }
+
+        if (
+            m_windowC
+            ->GetKeyStates()
+            ['S'])
+        {
+            scl.x += 0.1f;
+        }
+
+        unit.SetPosition(
+            XMFLOAT3(
+                pos.x,
+                pos.y,
+                pos.z
+            )
+        );
+
+        unit.SetRotation(
+            XMFLOAT3(
+                rot.x,
+                rot.y,
+                rot.z
+            )
+        );
+
+        unit.SetScale(
+            XMFLOAT3(
+                scl.x,
+                scl.y,
+                scl.z
+            )
+        );
+
+        m_renderer->Render(
+            &unit,
+            m_camera
+            ->GetViewProjection()
+        );
     }
 }

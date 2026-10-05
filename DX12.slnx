@@ -5,4 +5,5 @@
   </Configurations>
   <Project Path="Renderer/Renderer.vcxproj" Id="9d366472-6330-4acd-832b-a0fbd68e27cf" />
   <Project Path="ToolsGUI/ToolsGUI.vcxproj" />
+  <Project Path="VectorsMatrices/VectorsMatrices.vcxproj" Id="84413da6-6163-4f3e-b012-e61f7b74d3b9" />
 </Solution>

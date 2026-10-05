@@ -17,6 +17,7 @@ WindowController::WindowController()
     m_windowHeight = 0;
     m_monitorWidth = 0;
     m_monitorHeight = 0;
+    memset(m_keyStates, 0, 256);
 }
 
 void WindowController::Create(
@@ -206,41 +207,46 @@ void WindowController::Initialize(
         "Failed to update window."
     );
 }
+
 LRESULT CALLBACK WndProc(
     HWND _hWnd,
     UINT _message,
     WPARAM _wParam,
     LPARAM _lParam)
 {
+    WindowController* wc =
+        &WindowController::GetInstance();
+
     bool processed = true;
 
     switch (_message)
     {
     case WM_DESTROY:
-    {
         PostQuitMessage(0);
         break;
-    }
 
     case WM_KEYUP:
-    {
+
         if (_wParam == VK_ESCAPE)
         {
             PostQuitMessage(0);
         }
-        else
-        {
-            processed = false;
-        }
+
+        wc->GetKeyStates()
+            [_wParam] = false;
 
         break;
-    }
+
+    case WM_KEYDOWN:
+
+        wc->GetKeyStates()
+            [_wParam] = true;
+
+        break;
 
     default:
-    {
         processed = false;
         break;
-    }
     }
 
     if (!processed)
@@ -249,7 +255,8 @@ LRESULT CALLBACK WndProc(
             _hWnd,
             _message,
             _wParam,
-            _lParam);
+            _lParam
+        );
     }
 
     return 0;

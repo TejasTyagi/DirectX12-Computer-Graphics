@@ -16,6 +16,16 @@ public:
         return m_device;
     }
 
+    static const UINT GetFrameCount()
+    {
+        return m_frameCount;
+    }
+
+    UINT GetFrameIndex() const
+    {
+        return m_frameIndex;
+    }
+
     ComPtr<IDXGISwapChain3>& GetSwapChain()
     {
         return m_swapChain;
@@ -38,7 +48,7 @@ public:
         int _wWidth,
         int _wHeight);
 
-    void Render(IRenderable* _renderable);
+    void Render(IRenderable* _renderable, XMMATRIX _viewProj);
     void Destroy();
 
 private:
@@ -69,7 +79,7 @@ private:
 
     void CreateViewport(int _wWidth, int _wHeight);
 
-    void PopulateCommandList(IRenderable* _renderable);
+    void PopulateCommandList(IRenderable* _renderable, XMMATRIX _viewProj);
 
     void WaitForPreviousFrame();
 

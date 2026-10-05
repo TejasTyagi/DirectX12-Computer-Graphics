@@ -28,5 +28,7 @@ private:
 
     Renderer* m_renderer;
 
+	Camera* m_camera;
+
     ToolsController* m_toolsC;
 };

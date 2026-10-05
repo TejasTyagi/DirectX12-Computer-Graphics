@@ -452,14 +452,14 @@ void Renderer::CreateFence()
 }
 
 
-void Renderer::Render(IRenderable* _renderable)
+void Renderer::Render(IRenderable* _renderable, XMMATRIX _viewProj)
 {
     if (!m_initialized)
     {
         return;
     }
 
-    PopulateCommandList(_renderable);
+    PopulateCommandList(_renderable, _viewProj);
         
     ID3D12CommandList*
         ppCommandLists[] =
@@ -501,7 +501,7 @@ void Renderer::Destroy()
 }
 
 
-void Renderer::PopulateCommandList(IRenderable* _renderable)
+void Renderer::PopulateCommandList(IRenderable* _renderable, XMMATRIX _viewProj)
 {
     M_ASSERT(
         SUCCEEDED(
@@ -555,7 +555,7 @@ void Renderer::PopulateCommandList(IRenderable* _renderable)
             1,
 			&m_scissorRect);
 
-	_renderable->GetShader()->SetPipelineState(m_commandList.Get());
+	_renderable->GetShader()->SetPipelineState(m_commandList.Get(), m_frameIndex);
 
 
     m_commandList->
@@ -565,7 +565,7 @@ void Renderer::PopulateCommandList(IRenderable* _renderable)
             0,
             nullptr);
 
-    _renderable->Render(m_commandList.Get());
+    _renderable->Render(m_commandList.Get(), _viewProj);
 
     barrier =
         CD3DX12_RESOURCE_BARRIER::

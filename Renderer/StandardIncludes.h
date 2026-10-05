@@ -3,21 +3,28 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 
+// Standard / Windows
 #include <Windows.h>
 #include <algorithm>
-#include <wrl.h>
 #include <iostream>
+#include <cstdlib>
+#include <cstring>
+#include <wrl.h>
 
-using Microsoft::WRL::ComPtr;
-using namespace std;
-
-// DirectX12
+// DirectX 12
 #include <d3d12.h>
 #include <dxgi1_6.h>
-
 #include <d3dcompiler.h>
 #include <DirectXMath.h>
 
+// Microsoft WRL
+using Microsoft::WRL::ComPtr;
+
+// Namespaces
+using namespace std;
+using namespace DirectX;
+
+// Project headers
 #include "Singleton.h"
 #include "include/d3dx12/d3dx12.h"
 
@@ -26,6 +33,7 @@ using namespace std;
 #include "Renderer.h"
 #include "Shader.h"
 #include "Mesh.h"
+#include "Camera.h"
 
 #define M_ASSERT(_cond, _msg) \
     if (!(_cond)) { OutputDebugStringA(_msg); OutputDebugStringA(GetError()); std::abort(); }
