@@ -1,4 +1,6 @@
 #include "GameController.h"
+#include "Renderer.h"
+#include "ToolsController.h"
 #include "Unit.h"
 
 
@@ -61,20 +63,12 @@ void GameController::Run()
     Shader shader = Shader();
 
     shader.Initialize(
-        L"shaders.hlsl",
-        m_renderer
-        ->GetDevice()
-        .Get()
+        L"shaders.hlsl"
     );
 
     Unit unit = Unit();
 
-    unit.Initialize(
-        m_renderer
-        ->GetDevice()
-        .Get(),
-        &shader
-    );
+    unit.Initialize(&shader);
 
     // Main message loop
     MSG msg = {};

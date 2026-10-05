@@ -12,10 +12,12 @@
 #include <wrl.h>
 
 // DirectX 12
+#include <initguid.h>
 #include <d3d12.h>
 #include <dxgi1_6.h>
 #include <d3dcompiler.h>
 #include <DirectXMath.h>
+#include <include/d3dx12/d3dx12.h>
 
 // Microsoft WRL
 using Microsoft::WRL::ComPtr;
@@ -26,11 +28,11 @@ using namespace DirectX;
 
 // Project headers
 #include "Singleton.h"
-#include "include/d3dx12/d3dx12.h"
-
 #include "WindowController.h"
 #include "IRenderable.h"
 #include "Renderer.h"
+#include "CommandController.h"
+#include "Texture.h"
 #include "Shader.h"
 #include "Mesh.h"
 #include "Camera.h"

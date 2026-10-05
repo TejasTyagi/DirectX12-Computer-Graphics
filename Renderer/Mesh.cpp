@@ -1,66 +1,52 @@
 #include "Mesh.h"
+#include "Renderer.h"
+#include "Texture.h"
 
 Mesh::Mesh()
 {
     m_vertexBuffer = nullptr;
     m_vertexBufferView = {};
-
     m_indexBufferSize = 0;
     m_indexBuffer = nullptr;
     m_indexBufferView = {};
 }
 
-void Mesh::Initialize(
-    ID3D12Device* _device,
-    Shader* _shader
-)
+Mesh::~Mesh()
+{
+    Texture* t = GetTexture();
+
+    if (t != nullptr)
+    {
+        delete t;
+        SetTexture(nullptr);
+    }
+}
+
+void Mesh::Initialize(Shader* _shader)
 {
     SetShader(_shader);
 
-    CreateVertexBuffer(_device);
-    CreateIndexBuffer(_device);
+    CreateVertexBuffer();
+    CreateIndexBuffer();
+
+    Texture* t = new Texture();
+
+    t->Initialize(
+        _shader
+        ->GetDescrHeap()
+        .Get()
+    );
+
+    SetTexture(t);
 }
 
-void Mesh::CreateVertexBuffer(
-    ID3D12Device* _device
-)
+void Mesh::CreateVertexBuffer()
 {
     Vertex triangleVertices[] =
     {
-        {
-            { 0.00f, 0.00f, 0.00f },
-            { 1.0f, 0.0f, 0.0f, 1.0f }
-        },
-
-        {
-            { -0.50f, 0.00f, 0.00f },
-            { 0.0f, 1.0f, 0.0f, 1.0f }
-        },
-
-        {
-            { -0.25f, 0.50f, 0.00f },
-            { 0.0f, 0.0f, 1.0f, 1.0f }
-        },
-
-        {
-            { 0.25f, 0.50f, 0.00f },
-            { 1.0f, 1.0f, 1.0f, 1.0f }
-        },
-
-        {
-            { 0.50f, 0.00f, 0.00f },
-            { 1.0f, 1.0f, 0.0f, 1.0f }
-        },
-
-        {
-            { 0.25f, -0.50f, 0.00f },
-            { 0.294f, 0.0f, 0.51f, 1.0f }
-        },
-
-        {
-            { -0.25f, -0.50f, 0.00f },
-            { 0.502f, 0.0f, 0.502f, 1.0f }
-        }
+        { { 0.0f, 0.25f, 0.0f }, { 0.5f, 0.0f } },
+        { { 0.25f, -0.25f, 0.0f }, { 1.0f, 1.0f } },
+        { { -0.25f, -0.25f, 0.0f }, { 0.0f, 1.0f } }
     };
 
     auto heapProperties =
@@ -68,20 +54,27 @@ void Mesh::CreateVertexBuffer(
             D3D12_HEAP_TYPE_UPLOAD
         );
 
-    auto resourceDesc =
+    auto resourceDescr =
         CD3DX12_RESOURCE_DESC::Buffer(
             sizeof(triangleVertices)
         );
 
+    auto device =
+        Renderer::GetInstance()
+        .GetDevice()
+        .Get();
+
     M_ASSERT(
         SUCCEEDED(
-            _device->CreateCommittedResource(
+            device->CreateCommittedResource(
                 &heapProperties,
                 D3D12_HEAP_FLAG_NONE,
-                &resourceDesc,
+                &resourceDescr,
                 D3D12_RESOURCE_STATE_GENERIC_READ,
                 nullptr,
-                IID_PPV_ARGS(&m_vertexBuffer)
+                IID_PPV_ARGS(
+                    &m_vertexBuffer
+                )
             )
         ),
         "Failed to create commit resource."
@@ -89,7 +82,10 @@ void Mesh::CreateVertexBuffer(
 
     UINT8* pVertexDataBegin;
 
-    CD3DX12_RANGE readRange(0, 0);
+    CD3DX12_RANGE readRange(
+        0,
+        0
+    );
 
     M_ASSERT(
         SUCCEEDED(
@@ -116,7 +112,8 @@ void Mesh::CreateVertexBuffer(
     );
 
     m_vertexBufferView.BufferLocation =
-        m_vertexBuffer->GetGPUVirtualAddress();
+        m_vertexBuffer
+        ->GetGPUVirtualAddress();
 
     m_vertexBufferView.StrideInBytes =
         sizeof(Vertex);
@@ -125,39 +122,37 @@ void Mesh::CreateVertexBuffer(
         sizeof(triangleVertices);
 }
 
-void Mesh::CreateIndexBuffer(
-    ID3D12Device* _device
-)
+void Mesh::CreateIndexBuffer()
 {
     unsigned short iList[] =
     {
-        0, 1, 2,
-        0, 2, 3,
-        0, 3, 4,
-        0, 4, 5,
-        0, 5, 6,
-        0, 6, 1
+        0, 1, 2
     };
 
     m_indexBufferSize =
         sizeof(iList);
 
-    auto heapProperties =
+    auto hProp =
         CD3DX12_HEAP_PROPERTIES(
             D3D12_HEAP_TYPE_UPLOAD
         );
 
-    auto resourceDesc =
+    auto rDesc =
         CD3DX12_RESOURCE_DESC::Buffer(
             m_indexBufferSize
         );
 
+    auto device =
+        Renderer::GetInstance()
+        .GetDevice()
+        .Get();
+
     M_ASSERT(
         SUCCEEDED(
-            _device->CreateCommittedResource(
-                &heapProperties,
+            device->CreateCommittedResource(
+                &hProp,
                 D3D12_HEAP_FLAG_NONE,
-                &resourceDesc,
+                &rDesc,
                 D3D12_RESOURCE_STATE_GENERIC_READ,
                 nullptr,
                 IID_PPV_ARGS(
@@ -211,16 +206,32 @@ void Mesh::CreateIndexBuffer(
 }
 
 void Mesh::Render(
-    ID3D12GraphicsCommandList* _commandList,
     XMMATRIX _viewProj
 )
 {
+    GetShader()
+        ->SetPipelineState();
+
+    GetTexture()
+        ->SetPipelineState(
+            GetShader()
+            ->GetDescrHeap()
+            .Get()
+        );
+
+    auto r =
+        &Renderer::GetInstance();
+
+    auto c =
+        r->GetCommands()
+        ->GetCommandList()
+        .Get();
+
     ConstantBuffer* cbData =
         &GetShader()
         ->GetConstantData()
         [
-            Renderer::GetInstance()
-                .GetFrameIndex()
+            r->GetFrameIndex()
         ];
 
     XMStoreFloat4x4(
@@ -230,22 +241,22 @@ void Mesh::Render(
         )
     );
 
-    _commandList->IASetPrimitiveTopology(
+    c->IASetPrimitiveTopology(
         D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST
     );
 
-    _commandList->IASetVertexBuffers(
+    c->IASetVertexBuffers(
         0,
         1,
         &m_vertexBufferView
     );
 
-    _commandList->IASetIndexBuffer(
+    c->IASetIndexBuffer(
         &m_indexBufferView
     );
 
-    _commandList->DrawIndexedInstanced(
-        m_indexBufferSize,
+    c->DrawIndexedInstanced(
+        3,
         1,
         0,
         0,

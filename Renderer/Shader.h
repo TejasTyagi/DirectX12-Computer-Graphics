@@ -2,12 +2,10 @@
 
 #include "StandardIncludes.h"
 
-using namespace DirectX;
-
 struct Vertex
 {
     XMFLOAT3 position;
-    XMFLOAT4 color;
+    XMFLOAT2 texcoords;
 };
 
 struct alignas(256) ConstantBuffer
@@ -18,40 +16,50 @@ struct alignas(256) ConstantBuffer
 class Shader
 {
 public:
-    // Constructors/Destructors
     Shader();
     virtual ~Shader() {}
 
-    // Accessors
-    ComPtr<ID3D12RootSignature>& GetRootSignature() { return m_rootSignature; }
-    ComPtr<ID3D12PipelineState>& GetPipelineState() { return m_pipelineState; }
-    ConstantBuffer* GetConstantData() const { return m_constantData; }
+    ComPtr<ID3D12RootSignature>&
+        GetRootSignature()
+    {
+        return m_rootSignature;
+    }
 
+    ComPtr<ID3D12PipelineState>&
+        GetPipelineState()
+    {
+        return m_pipelineState;
+    }
 
-    // Methods
-    void Initialize(LPCWSTR _shaderFile, ID3D12Device* _device);
-    void SetPipelineState(ID3D12GraphicsCommandList* _commandList, UINT _frameIndex);
+    ComPtr<ID3D12DescriptorHeap>&
+        GetDescrHeap()
+    {
+        return m_descrHeap;
+    }
+
+    ConstantBuffer*
+        GetConstantData() const
+    {
+        return m_constantData;
+    }
+
+    void Initialize(
+        LPCWSTR _shaderFile
+    );
+
+    void SetPipelineState();
 
 private:
-    // Methods
     void CompileShaders(
         LPCWSTR _shaderFile
     );
 
-    void CreateRootSignature(
-        ID3D12Device* _device
-    );
+    void CreateRootSignature();
 
-    void CreatePipelineState(
-        ID3D12Device* _device
-    );
+    void CreatePipelineState();
 
-    void CreateConstantBuffer(
-        ID3D12Device* _device
-    );
+    void CreateConstantBuffer();
 
-
-    // Members
     ComPtr<ID3D12RootSignature>
         m_rootSignature;
 
@@ -65,7 +73,7 @@ private:
         m_pixelShader;
 
     ComPtr<ID3D12DescriptorHeap>
-        m_cbvHeap;
+        m_descrHeap;
 
     ComPtr<ID3D12Resource>
         m_constantBuffer;

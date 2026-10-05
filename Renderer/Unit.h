@@ -5,18 +5,17 @@
 class Unit : public Mesh
 {
 public:
-    // Constructors/Destructors
     Unit();
     virtual ~Unit();
 
-    // Accessors
     XMFLOAT3 GetPosition() const
     {
         return m_position;
     }
 
     void SetPosition(
-        XMFLOAT3 _position)
+        XMFLOAT3 _position
+    )
     {
         m_position = _position;
     }
@@ -27,7 +26,8 @@ public:
     }
 
     void SetRotation(
-        XMFLOAT3 _rotation)
+        XMFLOAT3 _rotation
+    )
     {
         m_rotation = _rotation;
     }
@@ -38,14 +38,13 @@ public:
     }
 
     void SetScale(
-        XMFLOAT3 _scale)
+        XMFLOAT3 _scale
+    )
     {
         m_scale = _scale;
     }
 
-    // Methods
     void Render(
-        ID3D12GraphicsCommandList* _commandList,
         XMMATRIX _viewProj
     ) override;
 

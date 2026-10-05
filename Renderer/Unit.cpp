@@ -11,8 +11,8 @@ Unit::~Unit()
 {}
 
 void Unit::Render(
-    ID3D12GraphicsCommandList* _commandList,
-    XMMATRIX _viewProj)
+    XMMATRIX _viewProj
+)
 {
     XMMATRIX world =
         XMMatrixScaling(
@@ -34,7 +34,6 @@ void Unit::Render(
         );
 
     Mesh::Render(
-        _commandList,
         world * _viewProj
     );
 }

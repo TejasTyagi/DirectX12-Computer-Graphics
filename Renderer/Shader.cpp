@@ -1,4 +1,5 @@
 #include "Shader.h"
+#include "Renderer.h"
 
 Shader::Shader()
 {
@@ -6,22 +7,26 @@ Shader::Shader()
     m_pipelineState = nullptr;
     m_vertexShader = nullptr;
     m_pixelShader = nullptr;
-
     m_constantBuffer = nullptr;
     m_constantData = nullptr;
 }
 
 void Shader::Initialize(
-    LPCWSTR _shaderFile,
-    ID3D12Device* _device)
+    LPCWSTR _shaderFile
+)
 {
-    CompileShaders(_shaderFile);
-    CreateRootSignature(_device);
-    CreatePipelineState(_device);
-    CreateConstantBuffer(_device);
+    CompileShaders(
+        _shaderFile
+    );
+
+    CreateRootSignature();
+    CreatePipelineState();
+    CreateConstantBuffer();
 }
 
-void Shader::CompileShaders(LPCWSTR _shaderFile)
+void Shader::CompileShaders(
+    LPCWSTR _shaderFile
+)
 {
 #if defined(_DEBUG)
     UINT compileFlags =
@@ -33,20 +38,18 @@ void Shader::CompileShaders(LPCWSTR _shaderFile)
 
     ComPtr<ID3DBlob> errorBlob;
 
-    // -----------------------------
-    // Compile Vertex Shader
-    // -----------------------------
-    auto res = D3DCompileFromFile(
-        _shaderFile,
-        nullptr,
-        nullptr,
-        "VSMain",
-        "vs_5_0",
-        compileFlags,
-        0,
-        &m_vertexShader,
-        &errorBlob
-    );
+    auto res =
+        D3DCompileFromFile(
+            _shaderFile,
+            nullptr,
+            nullptr,
+            "VSMain",
+            "vs_5_0",
+            compileFlags,
+            0,
+            &m_vertexShader,
+            &errorBlob
+        );
 
     if (FAILED(res))
     {
@@ -56,13 +59,6 @@ void Shader::CompileShaders(LPCWSTR _shaderFile)
                 static_cast<const char*>(
                     errorBlob->GetBufferPointer()
                     )
-            );
-        }
-        else
-        {
-            OutputDebugStringA(
-                "Vertex shader compile failed, "
-                "but no error blob was returned.\n"
             );
         }
     }
@@ -72,23 +68,20 @@ void Shader::CompileShaders(LPCWSTR _shaderFile)
         "Failed to compile vertex shader."
     );
 
-    // Reset error blob before compiling next shader
     errorBlob.Reset();
 
-    // -----------------------------
-    // Compile Pixel Shader
-    // -----------------------------
-    res = D3DCompileFromFile(
-        _shaderFile,
-        nullptr,
-        nullptr,
-        "PSMain",
-        "ps_5_0",
-        compileFlags,
-        0,
-        &m_pixelShader,
-        &errorBlob
-    );
+    res =
+        D3DCompileFromFile(
+            _shaderFile,
+            nullptr,
+            nullptr,
+            "PSMain",
+            "ps_5_0",
+            compileFlags,
+            0,
+            &m_pixelShader,
+            &errorBlob
+        );
 
     if (FAILED(res))
     {
@@ -98,13 +91,6 @@ void Shader::CompileShaders(LPCWSTR _shaderFile)
                 static_cast<const char*>(
                     errorBlob->GetBufferPointer()
                     )
-            );
-        }
-        else
-        {
-            OutputDebugStringA(
-                "Pixel shader compile failed, "
-                "but no error blob was returned.\n"
             );
         }
     }
@@ -115,17 +101,58 @@ void Shader::CompileShaders(LPCWSTR _shaderFile)
     );
 }
 
-void Shader::CreateRootSignature(
-    ID3D12Device* _device)
+void Shader::CreateRootSignature()
 {
     ComPtr<ID3DBlob> signature;
     ComPtr<ID3DBlob> error;
 
     CD3DX12_ROOT_PARAMETER
-        rootParameters[1] = { {} };
+        rootParameters[2] =
+    {
+        {},
+        {}
+    };
+
+    CD3DX12_DESCRIPTOR_RANGE
+        srvRange = {};
+
+    srvRange.Init(
+        D3D12_DESCRIPTOR_RANGE_TYPE_SRV,
+        1,
+        0
+    );
 
     rootParameters[0]
-        .InitAsConstantBufferView(0); // b0
+        .InitAsConstantBufferView(
+            0
+        );
+
+    rootParameters[1]
+        .InitAsDescriptorTable(
+            1,
+            &srvRange,
+            D3D12_SHADER_VISIBILITY_PIXEL
+        );
+
+    D3D12_STATIC_SAMPLER_DESC
+        sampler = {};
+
+    sampler.Filter =
+        D3D12_FILTER_MIN_MAG_MIP_POINT;
+
+    sampler.AddressU =
+        D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+
+    sampler.AddressV =
+        D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+
+    sampler.AddressW =
+        D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+
+    sampler.ShaderRegister = 0;
+
+    sampler.ShaderVisibility =
+        D3D12_SHADER_VISIBILITY_PIXEL;
 
     CD3DX12_ROOT_SIGNATURE_DESC
         rootSignatureDesc = {};
@@ -133,8 +160,8 @@ void Shader::CreateRootSignature(
     rootSignatureDesc.Init(
         _countof(rootParameters),
         rootParameters,
-        0,
-        nullptr,
+        1,
+        &sampler,
         D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT
     );
 
@@ -148,29 +175,37 @@ void Shader::CreateRootSignature(
 
     M_ASSERT(
         SUCCEEDED(res),
-        "Failed to serialize root signature"
+        error
+        ? static_cast<const char*>(
+            error->GetBufferPointer()
+            )
+        : "Failed to serialize root signature."
     );
 
+    auto device =
+        Renderer::GetInstance()
+        .GetDevice()
+        .Get();
+
     res =
-        _device->CreateRootSignature(
+        device->CreateRootSignature(
             0,
             signature->GetBufferPointer(),
             signature->GetBufferSize(),
             IID_PPV_ARGS(
-                &m_rootSignature)
+                &m_rootSignature
+            )
         );
 
     M_ASSERT(
         SUCCEEDED(res),
-        "Failed to create root signature"
+        "Failed to create root signature."
     );
 }
 
-void Shader::CreatePipelineState(
-    ID3D12Device* _device)
+void Shader::CreatePipelineState()
 {
-    D3D12_INPUT_ELEMENT_DESC
-        inputElementDescs[] =
+    D3D12_INPUT_ELEMENT_DESC inputElementDescs[] =
     {
         {
             "POSITION",
@@ -181,10 +216,11 @@ void Shader::CreatePipelineState(
             D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
             0
         },
+
         {
-            "COLOR",
+            "TEXCOORD",
             0,
-            DXGI_FORMAT_R32G32B32A32_FLOAT,
+            DXGI_FORMAT_R32G32_FLOAT,
             0,
             12,
             D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
@@ -198,7 +234,9 @@ void Shader::CreatePipelineState(
     psoDesc.InputLayout =
     {
         inputElementDescs,
-        _countof(inputElementDescs)
+        _countof(
+            inputElementDescs
+        )
     };
 
     psoDesc.pRootSignature =
@@ -206,19 +244,23 @@ void Shader::CreatePipelineState(
 
     psoDesc.VS =
         CD3DX12_SHADER_BYTECODE(
-            m_vertexShader.Get());
+            m_vertexShader.Get()
+        );
 
     psoDesc.PS =
         CD3DX12_SHADER_BYTECODE(
-            m_pixelShader.Get());
+            m_pixelShader.Get()
+        );
 
     psoDesc.RasterizerState =
         CD3DX12_RASTERIZER_DESC(
-            D3D12_DEFAULT);
+            D3D12_DEFAULT
+        );
 
     psoDesc.BlendState =
         CD3DX12_BLEND_DESC(
-            D3D12_DEFAULT);
+            D3D12_DEFAULT
+        );
 
     psoDesc.DepthStencilState.DepthEnable =
         FALSE;
@@ -232,20 +274,25 @@ void Shader::CreatePipelineState(
     psoDesc.PrimitiveTopologyType =
         D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 
-    psoDesc.NumRenderTargets =
-        1;
+    psoDesc.NumRenderTargets = 1;
 
     psoDesc.RTVFormats[0] =
         DXGI_FORMAT_R8G8B8A8_UNORM;
 
-    psoDesc.SampleDesc.Count =
-        1;
+    psoDesc.SampleDesc.Count = 1;
+
+    auto device =
+        Renderer::GetInstance()
+        .GetDevice()
+        .Get();
 
     auto res =
-        _device->CreateGraphicsPipelineState(
+        device
+        ->CreateGraphicsPipelineState(
             &psoDesc,
             IID_PPV_ARGS(
-                &m_pipelineState)
+                &m_pipelineState
+            )
         );
 
     M_ASSERT(
@@ -254,33 +301,49 @@ void Shader::CreatePipelineState(
     );
 }
 
-void Shader::CreateConstantBuffer(
-    ID3D12Device* _device)
+void Shader::CreateConstantBuffer()
 {
+    auto r =
+        &Renderer::GetInstance();
+
+    auto device =
+        r->GetDevice()
+        .Get();
+
+    const UINT64 cbvElementSize =
+        (
+            sizeof(ConstantBuffer) +
+            255
+            )
+        &
+        ~255;
+
     const UINT64 constantBufferSize =
-        ((sizeof(ConstantBuffer) *
-            Renderer::GetFrameCount()) + 255)
-        & ~255;
+        cbvElementSize *
+        r->GetFrameCount();
 
     const CD3DX12_HEAP_PROPERTIES
         constantBufferHeapProps(
-            D3D12_HEAP_TYPE_UPLOAD);
+            D3D12_HEAP_TYPE_UPLOAD
+        );
 
     const CD3DX12_RESOURCE_DESC
         constantBufferDesc =
         CD3DX12_RESOURCE_DESC::Buffer(
-            constantBufferSize);
+            constantBufferSize
+        );
 
     M_ASSERT(
         SUCCEEDED(
-            _device->CreateCommittedResource(
+            device->CreateCommittedResource(
                 &constantBufferHeapProps,
                 D3D12_HEAP_FLAG_NONE,
                 &constantBufferDesc,
                 D3D12_RESOURCE_STATE_GENERIC_READ,
                 nullptr,
                 IID_PPV_ARGS(
-                    &m_constantBuffer)
+                    &m_constantBuffer
+                )
             )
         ),
         "Failed to commit constant buffer resource."
@@ -289,7 +352,7 @@ void Shader::CreateConstantBuffer(
     D3D12_DESCRIPTOR_HEAP_DESC
         heapDesc = {};
 
-    heapDesc.NumDescriptors = 1;
+    heapDesc.NumDescriptors = 2;
 
     heapDesc.Type =
         D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
@@ -298,10 +361,17 @@ void Shader::CreateConstantBuffer(
         D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
 
     auto res =
-        _device->CreateDescriptorHeap(
+        device->CreateDescriptorHeap(
             &heapDesc,
-            IID_PPV_ARGS(&m_cbvHeap)
+            IID_PPV_ARGS(
+                &m_descrHeap
+            )
         );
+
+    M_ASSERT(
+        SUCCEEDED(res),
+        "Failed to create descriptor heap."
+    );
 
     D3D12_CONSTANT_BUFFER_VIEW_DESC
         cbvDesc = {};
@@ -311,11 +381,13 @@ void Shader::CreateConstantBuffer(
         ->GetGPUVirtualAddress();
 
     cbvDesc.SizeInBytes =
-        (UINT)constantBufferSize;
+        static_cast<UINT>(
+            cbvElementSize
+            );
 
-    _device->CreateConstantBufferView(
+    device->CreateConstantBufferView(
         &cbvDesc,
-        m_cbvHeap
+        m_descrHeap
         ->GetCPUDescriptorHandleForHeapStart()
     );
 
@@ -330,39 +402,53 @@ void Shader::CreateConstantBuffer(
                 0,
                 &readRange,
                 reinterpret_cast<void**>(
-                    &m_constantData)
+                    &m_constantData
+                    )
             )
         ),
         "Failed to map constant buffer."
     );
 }
 
-void Shader::SetPipelineState(
-    ID3D12GraphicsCommandList* _commandList,
-    UINT _frameIndex)
+void Shader::SetPipelineState()
 {
-    _commandList
-        ->SetGraphicsRootSignature(
-            m_rootSignature.Get()
-        );
+    auto r =
+        &Renderer::GetInstance();
 
-    ID3D12DescriptorHeap* heaps[] =
+    auto c =
+        r->GetCommands()
+        ->GetCommandList()
+        .Get();
+
+    c->SetGraphicsRootSignature(
+        m_rootSignature.Get()
+    );
+
+    ID3D12DescriptorHeap*
+        heaps[] =
     {
-        m_cbvHeap.Get()
+        m_descrHeap.Get()
     };
 
-    _commandList->SetDescriptorHeaps(
+    c->SetDescriptorHeaps(
         _countof(heaps),
         heaps
     );
 
-    _commandList
-        ->SetGraphicsRootConstantBufferView(
-            0,
-            m_constantBuffer
-            ->GetGPUVirtualAddress()
-            +
-            _frameIndex *
-            sizeof(ConstantBuffer)
-        );
+    const UINT64 cbvElementSize =
+        (
+            sizeof(ConstantBuffer) +
+            255
+            )
+        &
+        ~255;
+
+    c->SetGraphicsRootConstantBufferView(
+        0,
+        m_constantBuffer
+        ->GetGPUVirtualAddress()
+        +
+        r->GetFrameIndex() *
+        cbvElementSize
+    );
 }
