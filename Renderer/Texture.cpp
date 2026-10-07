@@ -1,19 +1,34 @@
 #include "Texture.h"
 #include "Renderer.h"
+#include "DDSLoad.h"
 
 Texture::Texture()
 {
     m_texture = nullptr;
+    m_ddsLoader = nullptr;
+}
 
-    m_width = 256;
-    m_height = 256;
-    m_pixelSize = 4;
+Texture::~Texture()
+{
+    if (
+        m_ddsLoader !=
+        nullptr
+        )
+    {
+        delete m_ddsLoader;
+        m_ddsLoader = nullptr;
+    }
 }
 
 void Texture::Initialize(
+    wstring _filename,
     ID3D12DescriptorHeap* _descrHeap
 )
 {
+    LoadTextureFromFile(
+        _filename
+    );
+
     CreateTexture();
 
     CreateShaderResourceView(
@@ -23,20 +38,38 @@ void Texture::Initialize(
     UploadTexture();
 }
 
+void Texture::LoadTextureFromFile(
+    wstring _filename
+)
+{
+    m_ddsLoader =
+        new DDSLoad();
+
+    m_ddsLoader->Load(
+        _filename
+    );
+}
+
 void Texture::CreateTexture()
 {
-    D3D12_RESOURCE_DESC textureDesc = {};
+    D3D12_RESOURCE_DESC
+        textureDesc = {};
 
     textureDesc.MipLevels = 1;
 
     textureDesc.Format =
-        DXGI_FORMAT_R8G8B8A8_UNORM;
+        m_ddsLoader
+        ->GetFormat();
 
     textureDesc.Width =
-        m_width;
+        m_ddsLoader
+        ->GetHeader()
+        ->width;
 
     textureDesc.Height =
-        m_height;
+        m_ddsLoader
+        ->GetHeader()
+        ->height;
 
     textureDesc.Flags =
         D3D12_RESOURCE_FLAG_NONE;
@@ -62,7 +95,8 @@ void Texture::CreateTexture()
 
     M_ASSERT(
         SUCCEEDED(
-            device->CreateCommittedResource(
+            device
+            ->CreateCommittedResource(
                 &heapProps,
                 D3D12_HEAP_FLAG_NONE,
                 &textureDesc,
@@ -85,7 +119,8 @@ void Texture::CreateShaderResourceView(
         &Renderer::GetInstance();
 
     auto device =
-        r->GetDevice().Get();
+        r->GetDevice()
+        .Get();
 
     UINT descriptorSize =
         device
@@ -93,31 +128,35 @@ void Texture::CreateShaderResourceView(
             D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
         );
 
-    CD3DX12_CPU_DESCRIPTOR_HANDLE srvHandle(
-        _descrHeap
-        ->GetCPUDescriptorHandleForHeapStart(),
-        1,
-        descriptorSize
-    );
+    CD3DX12_CPU_DESCRIPTOR_HANDLE
+        srvHandle(
+            _descrHeap
+            ->GetCPUDescriptorHandleForHeapStart(),
+            1,
+            descriptorSize
+        );
 
-    D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+    D3D12_SHADER_RESOURCE_VIEW_DESC
+        srvDesc = {};
 
     srvDesc.Shader4ComponentMapping =
         D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
 
     srvDesc.Format =
-        DXGI_FORMAT_R8G8B8A8_UNORM;
+        m_ddsLoader
+        ->GetFormat();
 
     srvDesc.ViewDimension =
         D3D12_SRV_DIMENSION_TEXTURE2D;
 
     srvDesc.Texture2D.MipLevels = 1;
 
-    device->CreateShaderResourceView(
-        m_texture.Get(),
-        &srvDesc,
-        srvHandle
-    );
+    device
+        ->CreateShaderResourceView(
+            m_texture.Get(),
+            &srvDesc,
+            srvHandle
+        );
 }
 
 void Texture::UploadTexture()
@@ -146,10 +185,12 @@ void Texture::UploadTexture()
         &Renderer::GetInstance();
 
     auto device =
-        r->GetDevice().Get();
+        r->GetDevice()
+        .Get();
 
     auto res =
-        device->CreateCommittedResource(
+        device
+        ->CreateCommittedResource(
             &heapProps,
             D3D12_HEAP_FLAG_NONE,
             &resDescr,
@@ -165,20 +206,28 @@ void Texture::UploadTexture()
         "Failed to create texture upload heap."
     );
 
-    std::vector<UINT8> texture =
-        GenerateTextureData();
-
-    D3D12_SUBRESOURCE_DATA textureData = {};
+    D3D12_SUBRESOURCE_DATA
+        textureData = {};
 
     textureData.pData =
-        &texture[0];
+        m_ddsLoader
+        ->GetData();
+
+    int blocksPerRow =
+        m_ddsLoader
+        ->GetHeader()
+        ->width
+        / 4;
 
     textureData.RowPitch =
-        m_width * m_pixelSize;
+        blocksPerRow * 8;
 
     textureData.SlicePitch =
-        textureData.RowPitch *
-        m_height;
+        textureData.RowPitch
+        *
+        m_ddsLoader
+        ->GetHeader()
+        ->height;
 
     auto c =
         r->GetCommands();
@@ -186,7 +235,8 @@ void Texture::UploadTexture()
     c->Reset();
 
     UpdateSubresources(
-        c->GetCommandList().Get(),
+        c->GetCommandList()
+        .Get(),
         m_texture.Get(),
         textureUploadHeap.Get(),
         0,
@@ -202,67 +252,10 @@ void Texture::UploadTexture()
     );
 
     c->Close();
+
     c->Execute();
 
     r->WaitForPreviousFrame();
-}
-
-std::vector<UINT8>
-Texture::GenerateTextureData()
-{
-    const UINT rowPitch =
-        m_width * m_pixelSize;
-
-    const UINT cellPitch =
-        rowPitch >> 3;
-
-    const UINT cellHeight =
-        m_width >> 3;
-
-    const UINT textureSize =
-        rowPitch * m_height;
-
-    std::vector<UINT8>
-        data(textureSize);
-
-    UINT8* pData =
-        &data[0];
-
-    for (
-        UINT n = 0;
-        n < textureSize;
-        n += m_pixelSize
-        )
-    {
-        UINT x =
-            n % rowPitch;
-
-        UINT y =
-            n / rowPitch;
-
-        UINT i =
-            x / cellPitch;
-
-        UINT j =
-            y / cellHeight;
-
-        if (i % 2 == j % 2)
-        {
-            pData[n] = 0x00;
-            pData[n + 1] = 0x00;
-            pData[n + 2] = 0x00;
-            pData[n + 3] = 0xff;
-        }
-        else
-        {
-            pData[n] = 0xff;
-            pData[n + 1] = 0xff;
-            pData[n + 2] = 0xff;
-            pData[n + 3] = 0xff;
-        }
-    }
-
-    return data;
 }
 
 void Texture::SetPipelineState(
@@ -278,12 +271,13 @@ void Texture::SetPipelineState(
             D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
         );
 
-    CD3DX12_GPU_DESCRIPTOR_HANDLE srvHandle(
-        _descrHeap
-        ->GetGPUDescriptorHandleForHeapStart(),
-        1,
-        descriptorSize
-    );
+    CD3DX12_GPU_DESCRIPTOR_HANDLE
+        srvHandle(
+            _descrHeap
+            ->GetGPUDescriptorHandleForHeapStart(),
+            1,
+            descriptorSize
+        );
 
     r->GetCommands()
         ->GetCommandList()

@@ -22,31 +22,58 @@ Mesh::~Mesh()
     }
 }
 
-void Mesh::Initialize(Shader* _shader)
+void Mesh::Initialize(
+    Shader* _shader
+)
 {
-    SetShader(_shader);
-
-    CreateVertexBuffer();
-    CreateIndexBuffer();
-
-    Texture* t = new Texture();
-
-    t->Initialize(
+    SetShader(
         _shader
-        ->GetDescrHeap()
-        .Get()
     );
 
-    SetTexture(t);
+    CreateVertexBuffer();
+
+    CreateIndexBuffer();
+
+    Texture* t =
+        new Texture();
+
+    t->Initialize(
+        L"Wood.dds",
+        _shader->GetDescrHeap().Get()
+    );
+
+    SetTexture(
+        t
+    );
 }
 
 void Mesh::CreateVertexBuffer()
 {
     Vertex triangleVertices[] =
     {
-        { { 0.0f, 0.25f, 0.0f }, { 0.5f, 0.0f } },
-        { { 0.25f, -0.25f, 0.0f }, { 1.0f, 1.0f } },
-        { { -0.25f, -0.25f, 0.0f }, { 0.0f, 1.0f } }
+        {
+            { -0.25f, 0.25f, 0.0f },
+            { 1.0f, 0.0f, 0.0f, 1.0f },
+            { 0.0f, 0.0f }
+        },
+
+        {
+            { -0.25f, -0.25f, 0.0f },
+            { 0.0f, 1.0f, 0.0f, 1.0f },
+            { 0.0f, 1.0f }
+        },
+
+        {
+            { 0.25f, -0.25f, 0.0f },
+            { 0.0f, 0.0f, 1.0f, 1.0f },
+            { 1.0f, 1.0f }
+        },
+
+        {
+            { 0.25f, 0.25f, 0.0f },
+            { 1.0f, 0.0f, 0.0f, 1.0f },
+            { 1.0f, 0.0f }
+        }
     };
 
     auto heapProperties =
@@ -126,7 +153,7 @@ void Mesh::CreateIndexBuffer()
 {
     unsigned short iList[] =
     {
-        0, 1, 2
+        0, 1, 2, 0, 3, 1
     };
 
     m_indexBufferSize =
@@ -256,7 +283,8 @@ void Mesh::Render(
     );
 
     c->DrawIndexedInstanced(
-        3,
+        m_indexBufferSize /
+        sizeof(unsigned short),
         1,
         0,
         0,

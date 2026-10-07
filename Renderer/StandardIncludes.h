@@ -20,7 +20,7 @@
 #include <include/d3dx12/d3dx12.h>
 
 // Microsoft WRL
-using Microsoft::WRL::ComPtr;
+using namespace Microsoft::WRL;
 
 // Namespaces
 using namespace std;

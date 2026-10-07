@@ -218,11 +218,21 @@ void Shader::CreatePipelineState()
         },
 
         {
+            "COLOR",
+            0,
+            DXGI_FORMAT_R32G32B32A32_FLOAT,
+            0,
+            12,
+            D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
+            0
+        },
+
+        {
             "TEXCOORD",
             0,
             DXGI_FORMAT_R32G32_FLOAT,
             0,
-            12,
+            28,
             D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
             0
         }
