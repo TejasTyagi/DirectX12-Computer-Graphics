@@ -150,6 +150,9 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Exports.resx">
+      <DependentUpon>Exports.h</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="ToolsForm.resx">
       <DependentUpon>ToolsForm.h</DependentUpon>
     </EmbeddedResource>

@@ -2,7 +2,6 @@
 
 using namespace ToolsGUI;
 
-
 extern "C" __declspec(dllexport)
 void __stdcall ShowToolsForm()
 {
@@ -10,7 +9,8 @@ void __stdcall ShowToolsForm()
 
     Application::
         SetCompatibleTextRenderingDefault(
-            false);
+            false
+        );
 
     ToolsForm^ form =
         gcnew ToolsForm();
@@ -18,9 +18,8 @@ void __stdcall ShowToolsForm()
     form->Show();
 }
 
-
 extern "C" __declspec(dllexport)
-bool __stdcall GetToolsRedData()
+int __stdcall GetToolsYData()
 {
     ToolsForm^ form =
         (ToolsForm^)
@@ -28,13 +27,12 @@ bool __stdcall GetToolsRedData()
 
     return
         form->
-        checkBoxRed->
-        Checked;
+        trackBarY->
+        Value;
 }
 
-
 extern "C" __declspec(dllexport)
-bool __stdcall GetToolsGreenData()
+int __stdcall GetToolsUData()
 {
     ToolsForm^ form =
         (ToolsForm^)
@@ -42,13 +40,12 @@ bool __stdcall GetToolsGreenData()
 
     return
         form->
-        checkBoxGreen->
-        Checked;
+        trackBarU->
+        Value;
 }
 
-
 extern "C" __declspec(dllexport)
-bool __stdcall GetToolsBlueData()
+int __stdcall GetToolsVData()
 {
     ToolsForm^ form =
         (ToolsForm^)
@@ -56,6 +53,19 @@ bool __stdcall GetToolsBlueData()
 
     return
         form->
-        checkBoxBlue->
+        trackBarV->
+        Value;
+}
+
+extern "C" __declspec(dllexport)
+bool __stdcall GetToolsInvertData()
+{
+    ToolsForm^ form =
+        (ToolsForm^)
+        Application::OpenForms[0];
+
+    return
+        form->
+        checkBoxInvert->
         Checked;
 }

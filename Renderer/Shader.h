@@ -13,8 +13,8 @@ struct Vertex
 struct alignas(256) ConstantBuffer
 {
     XMFLOAT4X4 WVP;
+    XMFLOAT4 YUVData;
 };
-
 class Shader
 {
 public:

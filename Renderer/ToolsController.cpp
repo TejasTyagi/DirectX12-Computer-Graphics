@@ -1,71 +1,89 @@
 #include "ToolsController.h"
 
-
 ToolsController::ToolsController()
 {
     m_module = nullptr;
 
     m_showForm = nullptr;
 
-    m_getRedData = nullptr;
+    m_getYData = nullptr;
 
-    m_getGreenData = nullptr;
+    m_getUData = nullptr;
 
-    m_getBlueData = nullptr;
+    m_getVData = nullptr;
+
+    m_getInvertData = nullptr;
 }
-
 
 void ToolsController::LoadToolsLibrary()
 {
     m_module =
         LoadLibraryW(
-            L"ToolsGUI.dll");
+            L"ToolsGUI.dll"
+        );
 
     M_ASSERT(
         m_module != nullptr,
-        "Failed to load ToolsGUI.dll");
-
+        "Failed to load ToolsGUI.dll"
+    );
 
     FARPROC address =
         GetProcAddress(
             m_module,
-            "ShowToolsForm");
+            "ShowToolsForm"
+        );
 
     m_showForm =
         reinterpret_cast
         <ShowToolsForm>(
-            address);
-
-
-    address =
-        GetProcAddress(
-            m_module,
-            "GetToolsRedData");
-
-    m_getRedData =
-        reinterpret_cast
-        <GetToolsRedData>(
-            address);
-
+            address
+            );
 
     address =
         GetProcAddress(
             m_module,
-            "GetToolsGreenData");
+            "GetToolsYData"
+        );
 
-    m_getGreenData =
+    m_getYData =
         reinterpret_cast
-        <GetToolsGreenData>(
-            address);
-
+        <GetToolsYData>(
+            address
+            );
 
     address =
         GetProcAddress(
             m_module,
-            "GetToolsBlueData");
+            "GetToolsUData"
+        );
 
-    m_getBlueData =
+    m_getUData =
         reinterpret_cast
-        <GetToolsBlueData>(
-            address);
+        <GetToolsUData>(
+            address
+            );
+
+    address =
+        GetProcAddress(
+            m_module,
+            "GetToolsVData"
+        );
+
+    m_getVData =
+        reinterpret_cast
+        <GetToolsVData>(
+            address
+            );
+
+    address =
+        GetProcAddress(
+            m_module,
+            "GetToolsInvertData"
+        );
+
+    m_getInvertData =
+        reinterpret_cast
+        <GetToolsInvertData>(
+            address
+            );
 }

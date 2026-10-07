@@ -7,58 +7,64 @@ class ToolsController :
 {
 public:
 
-    // Constructors / Destructors
     ToolsController();
 
     virtual ~ToolsController()
     {}
 
-    // Typedefs
     typedef void(__stdcall* ShowToolsForm)();
 
-    typedef bool(__stdcall* GetToolsRedData)();
+    typedef int(__stdcall* GetToolsYData)();
 
-    typedef bool(__stdcall* GetToolsGreenData)();
+    typedef int(__stdcall* GetToolsUData)();
 
-    typedef bool(__stdcall* GetToolsBlueData)();
+    typedef int(__stdcall* GetToolsVData)();
 
+    typedef bool(__stdcall* GetToolsInvertData)();
 
-    // Accessors
     void ShowForm() const
     {
         return m_showForm();
     }
 
-    int GetRedData() const
+    int GetYData() const
     {
-        return m_getRedData();
+        return m_getYData();
     }
 
-    int GetGreenData() const
+    int GetUData() const
     {
-        return m_getGreenData();
+        return m_getUData();
     }
 
-    int GetBlueData() const
+    int GetVData() const
     {
-        return m_getBlueData();
+        return m_getVData();
     }
 
+    bool GetInvertData() const
+    {
+        return m_getInvertData();
+    }
 
-    // Methods
     void LoadToolsLibrary();
-
 
 private:
 
-    // Members
     HMODULE m_module;
 
-    ShowToolsForm m_showForm;
+    ShowToolsForm
+        m_showForm;
 
-    GetToolsRedData m_getRedData;
+    GetToolsYData
+        m_getYData;
 
-    GetToolsGreenData m_getGreenData;
+    GetToolsUData
+        m_getUData;
 
-    GetToolsBlueData m_getBlueData;
+    GetToolsVData
+        m_getVData;
+
+    GetToolsInvertData
+        m_getInvertData;
 };

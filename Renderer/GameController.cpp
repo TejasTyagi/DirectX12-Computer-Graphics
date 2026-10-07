@@ -76,7 +76,6 @@ void GameController::Run()
         &shader
     );
 
-    // Main message loop
     MSG msg = {};
 
     bool running = true;
@@ -109,21 +108,6 @@ void GameController::Run()
 
         if (!running)
             break;
-
-        m_renderer
-            ->GetBGColor()[0] =
-            (float)
-            m_toolsC->GetRedData();
-
-        m_renderer
-            ->GetBGColor()[1] =
-            (float)
-            m_toolsC->GetGreenData();
-
-        m_renderer
-            ->GetBGColor()[2] =
-            (float)
-            m_toolsC->GetBlueData();
 
         auto pos =
             unit.GetPosition();
@@ -221,6 +205,22 @@ void GameController::Run()
                 scl.z
             )
         );
+
+        ConstantBuffer* cbData =
+            &shader
+            .GetConstantData()
+            [
+                m_renderer
+                    ->GetFrameIndex()
+            ];
+
+        cbData->YUVData =
+            XMFLOAT4(
+                m_toolsC->GetYData() / 100.0f,
+                m_toolsC->GetUData() / 100.0f,
+                m_toolsC->GetVData() / 100.0f,
+                m_toolsC->GetInvertData() ? 1.0f : 0.0f
+            );
 
         m_renderer->Render(
             &unit,
