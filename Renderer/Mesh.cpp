@@ -245,7 +245,7 @@ void Mesh::Render(
     );
 
     _commandList->DrawIndexedInstanced(
-        m_indexBufferSize,
+        m_indexBufferSize / sizeof(unsigned short),
         1,
         0,
         0,
