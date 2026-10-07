@@ -9,8 +9,7 @@ public:
 
     ToolsController();
 
-    virtual ~ToolsController()
-    {}
+    virtual ~ToolsController();
 
     typedef void(__stdcall* ShowToolsForm)();
 

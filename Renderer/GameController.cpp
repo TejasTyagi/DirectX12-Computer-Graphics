@@ -13,9 +13,14 @@ GameController::GameController()
     m_toolsC = nullptr;
 }
 
-
 GameController::~GameController()
-{}
+{
+    if (m_camera != nullptr)
+    {
+        delete m_camera;
+        m_camera = nullptr;
+    }
+}
 
 
 void GameController::Initialize(
