@@ -20,7 +20,7 @@ Camera::Camera(int _width, int _height)
         projection
     );
 
-    XMVECTOR camPos = { 0.0f, 0.0f, -1.0f };
+    XMVECTOR camPos = { 0.0f, 1.0f, -3.0f };
     XMVECTOR lookAt = { 0.0f, 0.0f, 0.0f };
     XMVECTOR camUp = { 0.0f, 1.0f, 0.0f };
 

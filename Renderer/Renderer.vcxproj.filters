@@ -60,6 +60,12 @@
     <ClInclude Include="DDSLoad.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="VertexStructs.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ShaderPhong.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="WindowController.cpp">
@@ -98,10 +104,16 @@
     <ClCompile Include="DDSLoad.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ShaderPhong.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
     <None Include="shaders.hlsl">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="Phong.hlsl">
       <Filter>Shaders</Filter>
     </None>
   </ItemGroup>

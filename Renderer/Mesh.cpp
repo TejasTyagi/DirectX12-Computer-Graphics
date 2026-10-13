@@ -1,6 +1,8 @@
 #include "Mesh.h"
 #include "Renderer.h"
 #include "Texture.h"
+#include "ShaderPhong.h"
+#include "VertexStructs.h"
 
 Mesh::Mesh()
 {
@@ -13,20 +15,28 @@ Mesh::Mesh()
 
 Mesh::~Mesh()
 {
-    Texture* t = GetTexture0();
+    Texture* t =
+        GetTexDiffuse();
 
     if (t != nullptr)
     {
         delete t;
-        SetTexture0(nullptr);
+
+        SetTexDiffuse(
+            nullptr
+        );
     }
 
-    t = GetTexture1();
+    t =
+        GetTexture1();
 
     if (t != nullptr)
     {
         delete t;
-        SetTexture1(nullptr);
+
+        SetTexture1(
+            nullptr
+        );
     }
 }
 
@@ -40,8 +50,6 @@ void Mesh::Initialize(
 
     CreateVertexBuffer();
 
-    CreateIndexBuffer();
-
     Texture* t0 =
         new Texture();
 
@@ -50,7 +58,7 @@ void Mesh::Initialize(
         _shader
     );
 
-    SetTexture0(
+    SetTexDiffuse(
         t0
     );
 
@@ -69,32 +77,55 @@ void Mesh::Initialize(
 
 void Mesh::CreateVertexBuffer()
 {
-    Vertex triangleVertices[] =
+    vector<float> triangleVertices =
     {
-        {
-            { -0.25f, 0.25f, 0.0f },
-            { 1.0f, 0.0f, 0.0f, 1.0f },
-            { 0.0f, 0.0f }
-        },
+        -0.5f, -0.5f, -0.5f, 0, 0, -1, 0, 1,
+        -0.5f,  0.5f, -0.5f, 0, 0, -1, 0, 0,
+         0.5f,  0.5f, -0.5f, 0, 0, -1, 1, 0,
+        -0.5f, -0.5f, -0.5f, 0, 0, -1, 0, 1,
+         0.5f,  0.5f, -0.5f, 0, 0, -1, 1, 0,
+         0.5f, -0.5f, -0.5f, 0, 0, -1, 1, 1,
 
-        {
-            { 0.25f, -0.25f, 0.0f },
-            { 0.0f, 1.0f, 0.0f, 1.0f },
-            { 1.0f, 1.0f }
-        },
+        -0.5f, -0.5f,  0.5f, 0, 0, 1, 1, 1,
+         0.5f, -0.5f,  0.5f, 0, 0, 1, 0, 1,
+         0.5f,  0.5f,  0.5f, 0, 0, 1, 0, 0,
+        -0.5f, -0.5f,  0.5f, 0, 0, 1, 1, 1,
+         0.5f,  0.5f,  0.5f, 0, 0, 1, 0, 0,
+        -0.5f,  0.5f,  0.5f, 0, 0, 1, 1, 0,
 
-        {
-            { -0.25f, -0.25f, 0.0f },
-            { 0.0f, 0.0f, 1.0f, 1.0f },
-            { 0.0f, 1.0f }
-        },
+        -0.5f,  0.5f, -0.5f, 0, 1, 0, 0, 1,
+        -0.5f,  0.5f,  0.5f, 0, 1, 0, 0, 0,
+         0.5f,  0.5f,  0.5f, 0, 1, 0, 1, 0,
+        -0.5f,  0.5f, -0.5f, 0, 1, 0, 0, 1,
+         0.5f,  0.5f,  0.5f, 0, 1, 0, 1, 0,
+         0.5f,  0.5f, -0.5f, 0, 1, 0, 1, 1,
 
-        {
-            { 0.25f, 0.25f, 0.0f },
-            { 1.0f, 0.0f, 0.0f, 1.0f },
-            { 1.0f, 0.0f }
-        }
+        -0.5f, -0.5f, -0.5f, 0, -1, 0, 1, 1,
+         0.5f, -0.5f, -0.5f, 0, -1, 0, 0, 1,
+         0.5f, -0.5f,  0.5f, 0, -1, 0, 0, 0,
+        -0.5f, -0.5f, -0.5f, 0, -1, 0, 1, 1,
+         0.5f, -0.5f,  0.5f, 0, -1, 0, 0, 0,
+        -0.5f, -0.5f,  0.5f, 0, -1, 0, 1, 0,
+
+         0.5f, -0.5f, -0.5f, 1, 0, 0, 0, 1,
+         0.5f,  0.5f, -0.5f, 1, 0, 0, 0, 0,
+         0.5f,  0.5f,  0.5f, 1, 0, 0, 1, 0,
+         0.5f, -0.5f, -0.5f, 1, 0, 0, 0, 1,
+         0.5f,  0.5f,  0.5f, 1, 0, 0, 1, 0,
+         0.5f, -0.5f,  0.5f, 1, 0, 0, 1, 1,
+
+        -0.5f, -0.5f, -0.5f, -1, 0, 0, 1, 1,
+        -0.5f, -0.5f,  0.5f, -1, 0, 0, 0, 1,
+        -0.5f,  0.5f,  0.5f, -1, 0, 0, 0, 0,
+        -0.5f, -0.5f, -0.5f, -1, 0, 0, 1, 1,
+        -0.5f,  0.5f,  0.5f, -1, 0, 0, 0, 0,
+        -0.5f,  0.5f, -0.5f, -1, 0, 0, 1, 0
     };
+
+    UINT vertexBufferSize =
+        triangleVertices.size()
+        *
+        sizeof(float);
 
     auto heapProperties =
         CD3DX12_HEAP_PROPERTIES(
@@ -103,7 +134,7 @@ void Mesh::CreateVertexBuffer()
 
     auto resourceDescr =
         CD3DX12_RESOURCE_DESC::Buffer(
-            sizeof(triangleVertices)
+            vertexBufferSize
         );
 
     auto device =
@@ -127,7 +158,8 @@ void Mesh::CreateVertexBuffer()
         "Failed to create commit resource."
     );
 
-    UINT8* pVertexDataBegin = nullptr;
+    UINT8* pVertexDataBegin =
+        nullptr;
 
     CD3DX12_RANGE readRange(
         0,
@@ -149,8 +181,8 @@ void Mesh::CreateVertexBuffer()
 
     memcpy(
         pVertexDataBegin,
-        triangleVertices,
-        sizeof(triangleVertices)
+        triangleVertices.data(),
+        vertexBufferSize
     );
 
     m_vertexBuffer->Unmap(
@@ -163,10 +195,10 @@ void Mesh::CreateVertexBuffer()
         ->GetGPUVirtualAddress();
 
     m_vertexBufferView.StrideInBytes =
-        sizeof(Vertex);
+        8 * sizeof(float);
 
     m_vertexBufferView.SizeInBytes =
-        sizeof(triangleVertices);
+        vertexBufferSize;
 }
 
 void Mesh::CreateIndexBuffer()
@@ -296,11 +328,18 @@ void Mesh::Render(
         &m_indexBufferView
     );
 
-    c->DrawIndexedInstanced(
-        m_indexBufferSize /
-        sizeof(unsigned short),
+    //c->DrawIndexedInstanced(
+    //    m_indexBufferSize /
+    //    sizeof(unsigned short),
+    //    1,
+    //    0,
+    //    0,
+    //    0
+    //);
+
+    c->DrawInstanced(
+        36,
         1,
-        0,
         0,
         0
     );

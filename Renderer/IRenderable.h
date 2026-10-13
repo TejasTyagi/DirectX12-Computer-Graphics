@@ -12,7 +12,7 @@ public:
     IRenderable()
     {
         m_shader = nullptr;
-        m_texture0 = nullptr;
+        m_texDiffuse = nullptr;
         m_texture1 = nullptr;
     }
 
@@ -30,16 +30,16 @@ public:
         m_shader = _shader;
     }
 
-    Texture* GetTexture0()
+    Texture* GetTexDiffuse()
     {
-        return m_texture0;
+        return m_texDiffuse;
     }
 
-    void SetTexture0(
+    void SetTexDiffuse(
         Texture* _texture
     )
     {
-        m_texture0 = _texture;
+        m_texDiffuse = _texture;
     }
 
     Texture* GetTexture1()
@@ -60,6 +60,6 @@ public:
 
 private:
     Shader* m_shader;
-    Texture* m_texture0;
+    Texture* m_texDiffuse;
     Texture* m_texture1;
 };

@@ -10,6 +10,9 @@ Shader::Shader()
     m_constantBuffer = nullptr;
     m_constantData = nullptr;
     m_srvIndex = 0;
+    m_shaderFile = nullptr;
+    m_inputElemDescSize = 0;
+    m_inputElementDescs = nullptr;
 }
 
 unsigned int Shader::NextSRVIndex()
@@ -19,22 +22,18 @@ unsigned int Shader::NextSRVIndex()
     return m_srvIndex;
 }
 
-void Shader::Initialize(
-    LPCWSTR _shaderFile
-)
+void Shader::Initialize()
 {
-    CompileShaders(
-        _shaderFile
-    );
+    CompileShaders();
 
     CreateRootSignature();
+
     CreatePipelineState();
+
     CreateConstantBuffer();
 }
 
-void Shader::CompileShaders(
-    LPCWSTR _shaderFile
-)
+void Shader::CompileShaders()
 {
 #if defined(_DEBUG)
     UINT compileFlags =
@@ -48,7 +47,7 @@ void Shader::CompileShaders(
 
     auto res =
         D3DCompileFromFile(
-            _shaderFile,
+            m_shaderFile,
             nullptr,
             nullptr,
             "VSMain",
@@ -80,7 +79,7 @@ void Shader::CompileShaders(
 
     res =
         D3DCompileFromFile(
-            _shaderFile,
+            m_shaderFile,
             nullptr,
             nullptr,
             "PSMain",
@@ -213,48 +212,13 @@ void Shader::CreateRootSignature()
 
 void Shader::CreatePipelineState()
 {
-    D3D12_INPUT_ELEMENT_DESC inputElementDescs[] =
-    {
-        {
-            "POSITION",
-            0,
-            DXGI_FORMAT_R32G32B32_FLOAT,
-            0,
-            0,
-            D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
-            0
-        },
-
-        {
-            "COLOR",
-            0,
-            DXGI_FORMAT_R32G32B32A32_FLOAT,
-            0,
-            12,
-            D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
-            0
-        },
-
-        {
-            "TEXCOORD",
-            0,
-            DXGI_FORMAT_R32G32_FLOAT,
-            0,
-            28,
-            D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
-            0
-        }
-    };
-
     D3D12_GRAPHICS_PIPELINE_STATE_DESC
         psoDesc = {};
 
     psoDesc.InputLayout =
     {
-        inputElementDescs,
-        _countof(
-            inputElementDescs
-        )
+        m_inputElementDescs,
+        m_inputElemDescSize
     };
 
     psoDesc.pRootSignature =
@@ -292,12 +256,14 @@ void Shader::CreatePipelineState()
     psoDesc.PrimitiveTopologyType =
         D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 
-    psoDesc.NumRenderTargets = 1;
+    psoDesc.NumRenderTargets =
+        1;
 
     psoDesc.RTVFormats[0] =
         DXGI_FORMAT_R8G8B8A8_UNORM;
 
-    psoDesc.SampleDesc.Count = 1;
+    psoDesc.SampleDesc.Count =
+        1;
 
     auto device =
         Renderer::GetInstance()
