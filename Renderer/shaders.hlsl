@@ -18,6 +18,7 @@ struct VSInput
 };
 
 Texture2D g_texture : register(t0);
+Texture2D g_texture1 : register(t1);
 SamplerState g_sampler : register(s0);
 
 PSInput VSMain(VSInput input)
@@ -38,9 +39,7 @@ PSInput VSMain(VSInput input)
 
 float4 PSMain(PSInput input) : SV_TARGET
 {
-    return
-        g_texture.Sample(
-            g_sampler,
-            input.uv
-        );
+    float4 col0 = g_texture.Sample(g_sampler, input.uv);
+    float1 col1 = g_texture1.Sample(g_sampler, input.uv);
+    return lerp(col0, col1,0.3)* input.color;
 }

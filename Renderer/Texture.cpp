@@ -21,8 +21,7 @@ Texture::~Texture()
 }
 
 void Texture::Initialize(
-    wstring _filename,
-    ID3D12DescriptorHeap* _descrHeap
+    wstring _filename,Shader* _shader
 )
 {
     LoadTextureFromFile(
@@ -31,9 +30,7 @@ void Texture::Initialize(
 
     CreateTexture();
 
-    CreateShaderResourceView(
-        _descrHeap
-    );
+    CreateShaderResourceView(_shader);
 
     UploadTexture();
 }
@@ -111,9 +108,7 @@ void Texture::CreateTexture()
     );
 }
 
-void Texture::CreateShaderResourceView(
-    ID3D12DescriptorHeap* _descrHeap
-)
+void Texture::CreateShaderResourceView(Shader* _shader)
 {
     auto r =
         &Renderer::GetInstance();
@@ -129,10 +124,8 @@ void Texture::CreateShaderResourceView(
         );
 
     CD3DX12_CPU_DESCRIPTOR_HANDLE
-        srvHandle(
-            _descrHeap
-            ->GetCPUDescriptorHandleForHeapStart(),
-            1,
+        srvHandle(_shader->GetDescrHeap()->GetCPUDescriptorHandleForHeapStart(),
+            _shader->NextSRVIndex(),
             descriptorSize
         );
 
@@ -213,21 +206,58 @@ void Texture::UploadTexture()
         m_ddsLoader
         ->GetData();
 
-    int blocksPerRow =
+    UINT blocksPerRow =
+        max(
+            1u,
+            (
+                m_ddsLoader
+                ->GetHeader()
+                ->width + 3
+                ) / 4
+        );
+
+    UINT blockSize = 16;
+
+    if (
         m_ddsLoader
-        ->GetHeader()
-        ->width
-        / 4;
+        ->GetFormat() ==
+        DXGI_FORMAT_BC1_UNORM
+        )
+    {
+        blockSize = 8;
+    }
 
     textureData.RowPitch =
-        blocksPerRow * 8;
+        static_cast<LONG_PTR>(
+            static_cast<UINT64>(
+                blocksPerRow
+                )
+            *
+            static_cast<UINT64>(
+                blockSize
+                )
+            );
+
+    UINT blocksHigh =
+        max(
+            1u,
+            (
+                m_ddsLoader
+                ->GetHeader()
+                ->height + 3
+                ) / 4
+        );
 
     textureData.SlicePitch =
-        textureData.RowPitch
-        *
-        m_ddsLoader
-        ->GetHeader()
-        ->height;
+        static_cast<LONG_PTR>(
+            static_cast<UINT64>(
+                textureData.RowPitch
+                )
+            *
+            static_cast<UINT64>(
+                blocksHigh
+                )
+            );
 
     auto c =
         r->GetCommands();
@@ -256,33 +286,4 @@ void Texture::UploadTexture()
     c->Execute();
 
     r->WaitForPreviousFrame();
-}
-
-void Texture::SetPipelineState(
-    ID3D12DescriptorHeap* _descrHeap
-)
-{
-    auto r =
-        &Renderer::GetInstance();
-
-    UINT descriptorSize =
-        r->GetDevice()
-        ->GetDescriptorHandleIncrementSize(
-            D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
-        );
-
-    CD3DX12_GPU_DESCRIPTOR_HANDLE
-        srvHandle(
-            _descrHeap
-            ->GetGPUDescriptorHandleForHeapStart(),
-            1,
-            descriptorSize
-        );
-
-    r->GetCommands()
-        ->GetCommandList()
-        ->SetGraphicsRootDescriptorTable(
-            1,
-            srvHandle
-        );
 }

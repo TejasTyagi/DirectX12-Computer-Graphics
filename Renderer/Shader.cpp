@@ -9,6 +9,14 @@ Shader::Shader()
     m_pixelShader = nullptr;
     m_constantBuffer = nullptr;
     m_constantData = nullptr;
+    m_srvIndex = 0;
+}
+
+unsigned int Shader::NextSRVIndex()
+{
+    m_srvIndex++;
+
+    return m_srvIndex;
 }
 
 void Shader::Initialize(
@@ -118,7 +126,7 @@ void Shader::CreateRootSignature()
 
     srvRange.Init(
         D3D12_DESCRIPTOR_RANGE_TYPE_SRV,
-        1,
+        2,
         0
     );
 
@@ -362,7 +370,7 @@ void Shader::CreateConstantBuffer()
     D3D12_DESCRIPTOR_HEAP_DESC
         heapDesc = {};
 
-    heapDesc.NumDescriptors = 2;
+    heapDesc.NumDescriptors = 3;
 
     heapDesc.Type =
         D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
@@ -461,4 +469,12 @@ void Shader::SetPipelineState()
         r->GetFrameIndex() *
         cbvElementSize
     );
+
+    UINT descriptorSize = r->GetDevice()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+	CD3DX12_GPU_DESCRIPTOR_HANDLE srvHandle(
+		m_descrHeap->GetGPUDescriptorHandleForHeapStart(),
+		1,
+		descriptorSize
+	);
+	r->GetCommands()->GetCommandList()->SetGraphicsRootDescriptorTable(1, srvHandle);
 }

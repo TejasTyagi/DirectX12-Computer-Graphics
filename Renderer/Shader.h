@@ -50,6 +50,8 @@ public:
 
     void SetPipelineState();
 
+    unsigned int NextSRVIndex();
+
 private:
     void CompileShaders(
         LPCWSTR _shaderFile
@@ -81,4 +83,6 @@ private:
 
     ConstantBuffer*
         m_constantData;
+
+    unsigned int m_srvIndex;
 };

@@ -13,12 +13,20 @@ Mesh::Mesh()
 
 Mesh::~Mesh()
 {
-    Texture* t = GetTexture();
+    Texture* t = GetTexture0();
 
     if (t != nullptr)
     {
         delete t;
-        SetTexture(nullptr);
+        SetTexture0(nullptr);
+    }
+
+    t = GetTexture1();
+
+    if (t != nullptr)
+    {
+        delete t;
+        SetTexture1(nullptr);
     }
 }
 
@@ -34,16 +42,28 @@ void Mesh::Initialize(
 
     CreateIndexBuffer();
 
-    Texture* t =
+    Texture* t0 =
         new Texture();
 
-    t->Initialize(
-        L"Wood.dds",
-        _shader->GetDescrHeap().Get()
+    t0->Initialize(
+        L"Assets\\Textures\\Wood.dds",
+        _shader
     );
 
-    SetTexture(
-        t
+    SetTexture0(
+        t0
+    );
+
+    Texture* t1 =
+        new Texture();
+
+    t1->Initialize(
+        L"Assets\\Textures\\Emoji.dds",
+        _shader
+    );
+
+    SetTexture1(
+        t1
     );
 }
 
@@ -58,15 +78,15 @@ void Mesh::CreateVertexBuffer()
         },
 
         {
-            { -0.25f, -0.25f, 0.0f },
+            { 0.25f, -0.25f, 0.0f },
             { 0.0f, 1.0f, 0.0f, 1.0f },
-            { 0.0f, 1.0f }
+            { 1.0f, 1.0f }
         },
 
         {
-            { 0.25f, -0.25f, 0.0f },
+            { -0.25f, -0.25f, 0.0f },
             { 0.0f, 0.0f, 1.0f, 1.0f },
-            { 1.0f, 1.0f }
+            { 0.0f, 1.0f }
         },
 
         {
@@ -107,7 +127,7 @@ void Mesh::CreateVertexBuffer()
         "Failed to create commit resource."
     );
 
-    UINT8* pVertexDataBegin;
+    UINT8* pVertexDataBegin = nullptr;
 
     CD3DX12_RANGE readRange(
         0,
@@ -153,7 +173,8 @@ void Mesh::CreateIndexBuffer()
 {
     unsigned short iList[] =
     {
-        0, 1, 2, 0, 3, 1
+        0, 1, 2,
+        0, 3, 1
     };
 
     m_indexBufferSize =
@@ -190,7 +211,7 @@ void Mesh::CreateIndexBuffer()
         "Failed to create index buffer commit resource"
     );
 
-    UINT8* pIndexDataBegin;
+    UINT8* pIndexDataBegin = nullptr;
 
     CD3DX12_RANGE readRange(
         0,
@@ -238,13 +259,6 @@ void Mesh::Render(
 {
     GetShader()
         ->SetPipelineState();
-
-    GetTexture()
-        ->SetPipelineState(
-            GetShader()
-            ->GetDescrHeap()
-            .Get()
-        );
 
     auto r =
         &Renderer::GetInstance();

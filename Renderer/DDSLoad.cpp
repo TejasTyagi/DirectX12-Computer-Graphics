@@ -171,116 +171,46 @@ DDSLoad::ConvertFourCCToDXGI(
     uint32_t _fourcc
 )
 {
-    const char* fourcc =
-        reinterpret_cast<const char*>(
-            &_fourcc
-            );
-
-    if (
-        strcmp(
-            fourcc,
-            "DXT1"
-        )
-        ==
-        0
-        )
+    if (_fourcc == '1TXD')
     {
-        return
-            DXGI_FORMAT_BC1_UNORM;
+        return DXGI_FORMAT_BC1_UNORM;
+    }
+
+    if (_fourcc == '3TXD')
+    {
+        return DXGI_FORMAT_BC2_UNORM;
+    }
+
+    if (_fourcc == '5TXD')
+    {
+        return DXGI_FORMAT_BC3_UNORM;
     }
 
     if (
-        strcmp(
-            fourcc,
-            "DXT3"
-        )
-        ==
-        0
+        _fourcc == '1ITA' ||
+        _fourcc == 'U4CB'
         )
     {
-        return
-            DXGI_FORMAT_BC2_UNORM;
+        return DXGI_FORMAT_BC4_UNORM;
     }
 
     if (
-        strcmp(
-            fourcc,
-            "DXT5"
-        )
-        ==
-        0
+        _fourcc == '2ITA' ||
+        _fourcc == 'U5CB'
         )
     {
-        return
-            DXGI_FORMAT_BC3_UNORM;
+        return DXGI_FORMAT_BC5_UNORM;
     }
 
-    if (
-        strcmp(
-            fourcc,
-            "ATI1"
-        )
-        ==
-        0
-        ||
-        strcmp(
-            fourcc,
-            "BC4U"
-        )
-        ==
-        0
-        )
+    if (_fourcc == 'GBGR')
     {
-        return
-            DXGI_FORMAT_BC4_UNORM;
+        return DXGI_FORMAT_R8G8_B8G8_UNORM;
     }
 
-    if (
-        strcmp(
-            fourcc,
-            "ATI2"
-        )
-        ==
-        0
-        ||
-        strcmp(
-            fourcc,
-            "BC5U"
-        )
-        ==
-        0
-        )
+    if (_fourcc == 'BGRG')
     {
-        return
-            DXGI_FORMAT_BC5_UNORM;
+        return DXGI_FORMAT_G8R8_G8B8_UNORM;
     }
 
-    if (
-        strcmp(
-            fourcc,
-            "RGBG"
-        )
-        ==
-        0
-        )
-    {
-        return
-            DXGI_FORMAT_R8G8_B8G8_UNORM;
-    }
-
-    if (
-        strcmp(
-            fourcc,
-            "GRGB"
-        )
-        ==
-        0
-        )
-    {
-        return
-            DXGI_FORMAT_G8R8_G8B8_UNORM;
-    }
-
-    return
-        DXGI_FORMAT_UNKNOWN;
+    return DXGI_FORMAT_UNKNOWN;
 }

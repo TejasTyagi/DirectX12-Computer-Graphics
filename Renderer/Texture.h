@@ -11,12 +11,7 @@ public:
     virtual ~Texture();
 
     void Initialize(
-        wstring _filename,
-        ID3D12DescriptorHeap* _descrHeap
-    );
-
-    void SetPipelineState(
-        ID3D12DescriptorHeap* _descrHeap
+		wstring _filename, Shader* _shader
     );
 
 private:
@@ -26,9 +21,7 @@ private:
 
     void CreateTexture();
 
-    void CreateShaderResourceView(
-        ID3D12DescriptorHeap* _descrHeap
-    );
+    void CreateShaderResourceView(Shader* _shader);
 
     void UploadTexture();
 
