@@ -510,61 +510,16 @@ void Renderer::CreateFence()
 }
 
 void Renderer::Render(
-    IRenderable* _renderable,
+    vector<IRenderable*>& _renderables,
     XMMATRIX _viewProj
 )
 {
     if (!m_initialized)
+    {
         return;
+    }
 
-    PopulateCommandList(
-        _renderable,
-        _viewProj
-    );
-
-    m_commands->Execute();
-
-    M_ASSERT(
-        SUCCEEDED(
-            m_swapChain->Present(
-                1,
-                0
-            )
-        ),
-        "Failed to present swapchain."
-    );
-
-    WaitForPreviousFrame();
-}
-
-void Renderer::Destroy()
-{
-    if (!m_initialized)
-        return;
-
-    WaitForPreviousFrame();
-
-    CloseHandle(
-        m_fenceEvent
-    );
-
-    delete m_commands;
-    m_commands = nullptr;
-
-    m_initialized = false;
-}
-
-void Renderer::PopulateCommandList(
-    IRenderable* _renderable,
-    XMMATRIX _viewProj
-)
-{
-    m_commands->Reset(
-        _renderable
-        ->GetShader()
-        ->GetPipelineState()
-        .Get()
-    );
+    m_commands->Reset();
 
     m_commands->AddBarrier(
         m_renderTargets[
@@ -611,9 +566,15 @@ void Renderer::PopulateCommandList(
         nullptr
     );
 
-    _renderable->Render(
-        _viewProj
-    );
+    for (
+        auto& renderable :
+        _renderables
+        )
+    {
+        renderable->Render(
+            _viewProj
+        );
+    }
 
     m_commands->AddBarrier(
         m_renderTargets[
@@ -624,7 +585,39 @@ void Renderer::PopulateCommandList(
                 );
 
     m_commands->Close();
+
+    m_commands->Execute();
+
+    M_ASSERT(
+        SUCCEEDED(
+            m_swapChain
+            ->Present(
+                1,
+                0
+            )
+        ),
+        "Failed to present swapchain."
+    );
+
+    WaitForPreviousFrame();
 }
+void Renderer::Destroy()
+{
+    if (!m_initialized)
+        return;
+
+    WaitForPreviousFrame();
+
+    CloseHandle(
+        m_fenceEvent
+    );
+
+    delete m_commands;
+    m_commands = nullptr;
+
+    m_initialized = false;
+}
+
 
 void Renderer::WaitForPreviousFrame()
 {

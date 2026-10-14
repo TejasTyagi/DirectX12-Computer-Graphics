@@ -13,6 +13,7 @@ Shader::Shader()
     m_shaderFile = nullptr;
     m_inputElemDescSize = 0;
     m_inputElementDescs = nullptr;
+    m_constantBufferSize = 0;
 }
 
 unsigned int Shader::NextSRVIndex()
@@ -30,7 +31,7 @@ void Shader::Initialize()
 
     CreatePipelineState();
 
-    CreateConstantBuffer();
+    CreateConstantBuffer(sizeof(ConstantBuffer));
 }
 
 void Shader::CompileShaders()
@@ -285,7 +286,7 @@ void Shader::CreatePipelineState()
     );
 }
 
-void Shader::CreateConstantBuffer()
+void Shader::CreateConstantBuffer(UINT64 _bufferSize)
 {
     auto r =
         &Renderer::GetInstance();
@@ -296,7 +297,7 @@ void Shader::CreateConstantBuffer()
 
     const UINT64 cbvElementSize =
         (
-            sizeof(ConstantBuffer) +
+            _bufferSize +
             255
             )
         &
@@ -366,7 +367,7 @@ void Shader::CreateConstantBuffer()
 
     cbvDesc.SizeInBytes =
         static_cast<UINT>(
-            cbvElementSize
+            constantBufferSize
             );
 
     device->CreateConstantBufferView(
@@ -404,6 +405,10 @@ void Shader::SetPipelineState()
         ->GetCommandList()
         .Get();
 
+    c->SetPipelineState(
+        m_pipelineState.Get()
+    );
+    
     c->SetGraphicsRootSignature(
         m_rootSignature.Get()
     );

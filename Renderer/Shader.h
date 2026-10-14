@@ -3,39 +3,48 @@
 #include "StandardIncludes.h"
 #include "VertexStructs.h"
 
-struct alignas(256) ConstantBuffer
-{
-    XMFLOAT4X4 WVP;
-};
-
 class Shader
 {
 public:
     Shader();
-    virtual ~Shader() {}
 
-    ComPtr<ID3D12RootSignature>& GetRootSignature()
+    virtual ~Shader()
+    {}
+
+    struct alignas(256) ConstantBuffer
+    {
+        XMFLOAT4X4 WVP;
+        XMFLOAT4X4 World;
+        XMFLOAT4X4 InvWorld;
+    };
+
+    ComPtr<ID3D12RootSignature>&
+        GetRootSignature()
     {
         return m_rootSignature;
     }
 
-    ComPtr<ID3D12PipelineState>& GetPipelineState()
+    ComPtr<ID3D12PipelineState>&
+        GetPipelineState()
     {
         return m_pipelineState;
     }
 
-    ComPtr<ID3D12DescriptorHeap>& GetDescrHeap()
+    ComPtr<ID3D12DescriptorHeap>&
+        GetDescrHeap()
     {
         return m_descrHeap;
     }
 
-    ConstantBuffer* GetConstantData() const
+    ConstantBuffer*
+        GetConstantData() const
     {
         return m_constantData;
     }
 
     void SetInputElementDescs(
-        D3D12_INPUT_ELEMENT_DESC* _inputElementDescs
+        D3D12_INPUT_ELEMENT_DESC*
+        _inputElementDescs
     )
     {
         m_inputElementDescs =
@@ -58,21 +67,49 @@ public:
             _shaderFile;
     }
 
+    void SetConstantBufferSize(
+        UINT64 _size
+    )
+    {
+        m_constantBufferSize =
+            _size;
+    }
+
+    UINT64 GetConstantBufferSize() const
+    {
+        return m_constantBufferSize;
+    }
+
+    void SetVertexType(
+        VTX_Base* _vertexType
+    )
+    {
+        m_vertexType =
+            _vertexType;
+    }
+
+    VTX_Base* GetVertexType()
+    {
+        return m_vertexType;
+    }
+
     void Initialize();
 
-    void SetPipelineState();
+    virtual void SetPipelineState();
 
     unsigned int NextSRVIndex();
 
 protected:
     virtual void CreatePipelineState();
 
+    virtual void CreateConstantBuffer(
+        UINT64 _bufferSize
+    );
+
 private:
     void CompileShaders();
 
     void CreateRootSignature();
-
-    void CreateConstantBuffer();
 
     ComPtr<ID3D12RootSignature>
         m_rootSignature;
@@ -95,8 +132,9 @@ private:
     ConstantBuffer*
         m_constantData;
 
-    unsigned int
-        m_srvIndex;
+    UINT64 m_constantBufferSize;
+
+    unsigned int m_srvIndex;
 
     D3D12_INPUT_ELEMENT_DESC*
         m_inputElementDescs;
@@ -104,6 +142,7 @@ private:
     unsigned int
         m_inputElemDescSize;
 
-    LPCWSTR
-        m_shaderFile;
+    LPCWSTR m_shaderFile;
+
+    VTX_Base* m_vertexType;
 };

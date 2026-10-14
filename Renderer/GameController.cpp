@@ -3,6 +3,7 @@
 #include "ToolsController.h"
 #include "Unit.h"
 #include "ShaderPhong.h"
+#include "ShaderColor.h"
 
 
 GameController::GameController()
@@ -61,18 +62,61 @@ void GameController::Run()
 {
     m_toolsC->ShowForm();
 
-    ShaderPhong shader = ShaderPhong();
+    vector<IRenderable*>
+        units;
 
-    shader.Initialize();
+    ShaderColor shaderColor =
+        ShaderColor();
 
-    Unit unit = Unit();
+    shaderColor.Initialize();
 
-    unit.Initialize(&shader);
+    Unit light =
+        Unit();
 
-    // Main message loop
+    light.Initialize(
+        &shaderColor
+    );
+
+    light.SetPosition(
+        XMFLOAT3(
+            0.5f,
+            0.5f,
+            -2.0f
+        )
+    );
+
+    light.SetScale(
+        XMFLOAT3(
+            0.1f,
+            0.1f,
+            0.1f
+        )
+    );
+
+    units.push_back(
+        &light
+    );
+
+    ShaderPhong shaderPhong =
+        ShaderPhong();
+
+    shaderPhong.Initialize();
+
+    Unit unit =
+        Unit();
+
+    unit.Initialize(
+        &shaderPhong
+    );
+
+    units.push_back(
+        &unit
+    );
+
     MSG msg = {};
 
-    bool running = true;
+    bool running =
+        true;
 
     while (running)
     {
@@ -216,7 +260,7 @@ void GameController::Run()
         );
 
         m_renderer->Render(
-            &unit,
+            units,
             m_camera
             ->GetViewProjection()
         );

@@ -44,7 +44,7 @@ public:
         m_scale = _scale;
     }
 
-    void Render(
+    virtual void Render(
         XMMATRIX _viewProj
     ) override;
 

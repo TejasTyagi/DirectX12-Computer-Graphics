@@ -51,7 +51,7 @@ public:
     );
 
     void Render(
-        IRenderable* _renderable,
+        vector<IRenderable*>& _renderables,
         XMMATRIX _viewProj
     );
 
@@ -86,11 +86,6 @@ private:
     void CreateViewport(
         int _wWidth,
         int _wHeight
-    );
-
-    void PopulateCommandList(
-        IRenderable* _renderable,
-        XMMATRIX _viewProj
     );
 
     static const UINT m_frameCount = 2;
