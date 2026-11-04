@@ -93,6 +93,42 @@ public:
         return m_vertexType;
     }
 
+    UINT64 GetCBSizeAligned() const
+    {
+        return m_cbSizeAligned;
+    }
+
+    int GetCurrentObjectIndex() const
+    {
+        return m_currentObjectIndex;
+    }
+
+    void ResetCurrentObjectIndex()
+    {
+        m_currentObjectIndex = 0;
+    }
+
+    void IncrementCurrentObjectIndex()
+    {
+        m_currentObjectIndex++;
+    }
+
+    inline UINT Align256(
+        UINT size
+    )
+    {
+        return
+            (size + 255)
+            &
+            ~255;
+    }
+
+    void BindObjectCB();
+
+    BYTE* ConstantBufferAddress();
+
+    static constexpr UINT64 MAX_OBJECTS = 100;
+
     void Initialize();
 
     virtual void SetPipelineState();
@@ -110,6 +146,8 @@ private:
     void CompileShaders();
 
     void CreateRootSignature();
+
+    UINT64 ConstantBufferOffset();
 
     ComPtr<ID3D12RootSignature>
         m_rootSignature;
@@ -145,4 +183,8 @@ private:
     LPCWSTR m_shaderFile;
 
     VTX_Base* m_vertexType;
+
+    UINT64 m_cbSizeAligned;
+
+    int m_currentObjectIndex = 0;
 };

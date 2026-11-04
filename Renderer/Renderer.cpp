@@ -571,11 +571,23 @@ void Renderer::Render(
         _renderables
         )
     {
-        renderable->Render(
-            _viewProj
-        );
-    }
+        renderable
+            ->GetShader()
+            ->SetPipelineState();
 
+        renderable
+            ->GetShader()
+            ->BindObjectCB();
+
+        renderable
+            ->Render(
+                _viewProj
+            );
+
+        renderable
+            ->GetShader()
+            ->IncrementCurrentObjectIndex();
+    }
     m_commands->AddBarrier(
         m_renderTargets[
             m_frameIndex

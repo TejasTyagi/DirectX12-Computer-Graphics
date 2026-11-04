@@ -5,62 +5,99 @@
 #include "ShaderPhong.h"
 #include "ShaderColor.h"
 
-
 GameController::GameController()
 {
-    m_windowC = nullptr;
+    m_windowC =
+        nullptr;
 
-    m_renderer = nullptr;
+    m_renderer =
+        nullptr;
 
-    m_camera = nullptr;
+    m_camera =
+        nullptr;
 
-    m_toolsC = nullptr;
+    m_toolsC =
+        nullptr;
 }
-
 
 GameController::~GameController()
 {}
 
-
 void GameController::Initialize(
     HINSTANCE _hInstance,
-    int _nShowCmd)
+    int _nShowCmd
+)
 {
     m_windowC =
-        &WindowController::GetInstance();
+        &WindowController
+        ::GetInstance();
 
     m_windowC->Create(
         _hInstance,
         _nShowCmd,
-        WindowMode::WINDOWED);
-
+        WindowMode::WINDOWED
+    );
 
     m_renderer =
         &Renderer::GetInstance();
 
-    m_renderer->ConfigurePipeline(
-        false,
-        m_windowC->GetHWND(),
-        m_windowC->GetWindowWidth(),
-        m_windowC->GetWindowHeight());
+    m_renderer
+        ->ConfigurePipeline(
+            false,
+            m_windowC
+            ->GetHWND(),
+            m_windowC
+            ->GetWindowWidth(),
+            m_windowC
+            ->GetWindowHeight()
+        );
 
     m_camera =
         new Camera(
-            m_windowC->GetWindowWidth(),
-            m_windowC->GetWindowHeight()
+            m_windowC
+            ->GetWindowWidth(),
+            m_windowC
+            ->GetWindowHeight()
         );
 
-
     m_toolsC =
-        &ToolsController::GetInstance();
+        &ToolsController
+        ::GetInstance();
 
-    m_toolsC->LoadToolsLibrary();
+    m_toolsC
+        ->LoadToolsLibrary();
+
+    srand(0);
 }
 
+float GameController::RndF(
+    float _min,
+    float _max
+)
+{
+    static std::random_device rd;
+
+    static std::mt19937
+        engine(
+            rd()
+        );
+
+    std::uniform_real_distribution<float>
+        distribution(
+            _min,
+            _max
+        );
+
+    return
+        distribution(
+            engine
+        );
+}
 
 void GameController::Run()
 {
-    m_toolsC->ShowForm();
+    m_toolsC
+        ->ShowForm();
 
     vector<IRenderable*>
         units;
@@ -68,16 +105,17 @@ void GameController::Run()
     ShaderColor shaderColor =
         ShaderColor();
 
-    shaderColor.Initialize();
+    shaderColor
+        .Initialize();
 
-    Unit light =
-        Unit();
+    Unit* light =
+        new Unit();
 
-    light.Initialize(
+    light->Initialize(
         &shaderColor
     );
 
-    light.SetPosition(
+    light->SetPosition(
         XMFLOAT3(
             0.5f,
             0.5f,
@@ -85,7 +123,7 @@ void GameController::Run()
         )
     );
 
-    light.SetScale(
+    light->SetScale(
         XMFLOAT3(
             0.1f,
             0.1f,
@@ -94,26 +132,92 @@ void GameController::Run()
     );
 
     units.push_back(
-        &light
+        light
     );
 
     ShaderPhong shaderPhong =
         ShaderPhong();
 
-    shaderPhong.Initialize();
+    shaderPhong
+        .Initialize();
 
-    Unit unit =
-        Unit();
+    Texture* t0 =
+        new Texture();
 
-    unit.Initialize(
+    t0->Initialize(
+        L"Assets\\Textures\\MetalFrameWood.dds",
         &shaderPhong
     );
 
-    units.push_back(
-        &unit
+    Texture* t1 =
+        new Texture();
+
+    t1->Initialize(
+        L"Assets\\Textures\\MetalFrame.dds",
+        &shaderPhong
     );
 
-    MSG msg = {};
+    for (
+        int countX = 0;
+        countX < 10;
+        countX++
+        )
+    {
+        for (
+            int countY = 0;
+            countY < 10;
+            countY++
+            )
+        {
+            Unit* unit =
+                new Unit();
+
+            unit->Initialize(
+                &shaderPhong
+            );
+
+            unit->SetPosition(
+                XMFLOAT3(
+                    -1.0f
+                    +
+                    countX
+                    *
+                    0.2f,
+
+                    -1.0f
+                    +
+                    countY
+                    *
+                    0.2f,
+
+                    0.0f
+                )
+            );
+
+            unit->SetScale(
+                XMFLOAT3(
+                    0.2f,
+                    0.2f,
+                    0.2f
+                )
+            );
+
+            unit->SetTexDiffuse(
+                t0
+            );
+
+            unit->SetTexSpecular(
+                t1
+            );
+
+            units.push_back(
+                unit
+            );
+        }
+    }
+
+    MSG msg =
+    {};
 
     bool running =
         true;
@@ -126,13 +230,18 @@ void GameController::Run()
                 NULL,
                 0,
                 0,
-                PM_REMOVE))
+                PM_REMOVE
+            )
+            )
         {
             if (
-                msg.message ==
-                WM_QUIT)
+                msg.message
+                ==
+                WM_QUIT
+                )
             {
-                running = false;
+                running =
+                    false;
             }
 
             TranslateMessage(
@@ -145,119 +254,33 @@ void GameController::Run()
         }
 
         if (!running)
+        {
             break;
+        }
 
         m_renderer
             ->GetBGColor()[0] =
             (float)
-            m_toolsC->GetRedData();
+            m_toolsC
+            ->GetRedData();
 
         m_renderer
             ->GetBGColor()[1] =
             (float)
-            m_toolsC->GetGreenData();
+            m_toolsC
+            ->GetGreenData();
 
         m_renderer
             ->GetBGColor()[2] =
             (float)
-            m_toolsC->GetBlueData();
+            m_toolsC
+            ->GetBlueData();
 
-        auto pos =
-            unit.GetPosition();
+        shaderColor
+            .ResetCurrentObjectIndex();
 
-        auto rot =
-            unit.GetRotation();
-
-        auto scl =
-            unit.GetScale();
-
-        if (
-            m_windowC
-            ->GetKeyStates()
-            [VK_RIGHT])
-        {
-            pos.x += 0.01f;
-        }
-
-        if (
-            m_windowC
-            ->GetKeyStates()
-            [VK_LEFT])
-        {
-            pos.x -= 0.01f;
-        }
-
-        if (
-            m_windowC
-            ->GetKeyStates()
-            [VK_UP])
-        {
-            pos.y += 0.01f;
-        }
-
-        if (
-            m_windowC
-            ->GetKeyStates()
-            [VK_DOWN])
-        {
-            pos.y -= 0.01f;
-        }
-
-        if (
-            m_windowC
-            ->GetKeyStates()
-            ['Q'])
-        {
-            rot.y += 0.1f;
-        }
-
-        if (
-            m_windowC
-            ->GetKeyStates()
-            ['W'])
-        {
-            rot.y -= 0.1f;
-        }
-
-        if (
-            m_windowC
-            ->GetKeyStates()
-            ['A'])
-        {
-            scl.x -= 0.1f;
-        }
-
-        if (
-            m_windowC
-            ->GetKeyStates()
-            ['S'])
-        {
-            scl.x += 0.1f;
-        }
-
-        unit.SetPosition(
-            XMFLOAT3(
-                pos.x,
-                pos.y,
-                pos.z
-            )
-        );
-
-        unit.SetRotation(
-            XMFLOAT3(
-                rot.x,
-                rot.y,
-                rot.z
-            )
-        );
-
-        unit.SetScale(
-            XMFLOAT3(
-                scl.x,
-                scl.y,
-                scl.z
-            )
-        );
+        shaderPhong
+            .ResetCurrentObjectIndex();
 
         m_renderer->Render(
             units,
@@ -265,4 +288,17 @@ void GameController::Run()
             ->GetViewProjection()
         );
     }
+
+    delete t0;
+    delete t1;
+
+    for (
+        auto u :
+        units
+        )
+    {
+        delete u;
+    }
+
+    units.clear();
 }

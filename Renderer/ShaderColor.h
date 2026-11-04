@@ -8,7 +8,7 @@ class ShaderColor :
 public:
     ShaderColor();
 
-    struct alignas(256) CB_Color :
+    struct CB_Color :
         ConstantBuffer
     {
         XMFLOAT4 Color;

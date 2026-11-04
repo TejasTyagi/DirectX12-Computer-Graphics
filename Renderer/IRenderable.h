@@ -13,10 +13,11 @@ public:
     {
         m_shader = nullptr;
         m_texDiffuse = nullptr;
-        m_texture1 = nullptr;
+        m_texSpecular = nullptr;
     }
 
-    virtual ~IRenderable() {}
+    virtual ~IRenderable()
+    {}
 
     Shader* GetShader()
     {
@@ -42,16 +43,16 @@ public:
         m_texDiffuse = _texture;
     }
 
-    Texture* GetTexture1()
+    Texture* GetTexSpecular()
     {
-        return m_texture1;
+        return m_texSpecular;
     }
 
-    void SetTexture1(
+    void SetTexSpecular(
         Texture* _texture
     )
     {
-        m_texture1 = _texture;
+        m_texSpecular = _texture;
     }
 
     virtual void Render(
@@ -61,5 +62,5 @@ public:
 private:
     Shader* m_shader;
     Texture* m_texDiffuse;
-    Texture* m_texture1;
+    Texture* m_texSpecular;
 };

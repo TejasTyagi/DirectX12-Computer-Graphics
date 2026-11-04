@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <wrl.h>
+#include <random>
 
 // DirectX 12
 #include <initguid.h>

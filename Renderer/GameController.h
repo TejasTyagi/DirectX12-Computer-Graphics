@@ -23,4 +23,9 @@ private:
     Renderer* m_renderer;
     Camera* m_camera;
     ToolsController* m_toolsC;
+
+    float RndF(
+        float _min,
+        float _max
+    );
 };

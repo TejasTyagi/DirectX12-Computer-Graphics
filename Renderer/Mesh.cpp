@@ -15,29 +15,6 @@ Mesh::Mesh()
 
 Mesh::~Mesh()
 {
-    Texture* t =
-        GetTexDiffuse();
-
-    if (t != nullptr)
-    {
-        delete t;
-
-        SetTexDiffuse(
-            nullptr
-        );
-    }
-
-    t =
-        GetTexture1();
-
-    if (t != nullptr)
-    {
-        delete t;
-
-        SetTexture1(
-            nullptr
-        );
-    }
 }
 
 void Mesh::Initialize(
@@ -49,30 +26,6 @@ void Mesh::Initialize(
     );
 
     CreateVertexBuffer();
-
-    Texture* t0 =
-        new Texture();
-
-    t0->Initialize(
-        L"Assets\\Textures\\Wood.dds",
-        _shader
-    );
-
-    SetTexDiffuse(
-        t0
-    );
-
-    Texture* t1 =
-        new Texture();
-
-    t1->Initialize(
-        L"Assets\\Textures\\Emoji.dds",
-        _shader
-    );
-
-    SetTexture1(
-        t1
-    );
 }
 
 void Mesh::CreateVertexBuffer()
@@ -370,9 +323,6 @@ void Mesh::Render(
     XMMATRIX _viewProj
 )
 {
-    GetShader()
-        ->SetPipelineState();
-
     auto r =
         &Renderer::GetInstance();
 
@@ -381,12 +331,13 @@ void Mesh::Render(
         ->GetCommandList()
         .Get();
 
-    Shader::ConstantBuffer* cbData =
-        &GetShader()
-        ->GetConstantData()
-        [
-            r->GetFrameIndex()
-        ];
+    auto cbData =
+        reinterpret_cast<
+        Shader::ConstantBuffer*
+        >(
+            GetShader()
+            ->ConstantBufferAddress()
+            );
 
     XMStoreFloat4x4(
         &cbData->WVP,
@@ -408,15 +359,6 @@ void Mesh::Render(
     c->IASetIndexBuffer(
         &m_indexBufferView
     );
-
-    //c->DrawIndexedInstanced(
-    //    m_indexBufferSize /
-    //    sizeof(unsigned short),
-    //    1,
-    //    0,
-    //    0,
-    //    0
-    //);
 
     c->DrawInstanced(
         36,

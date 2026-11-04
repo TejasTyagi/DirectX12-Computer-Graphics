@@ -15,8 +15,13 @@ void Unit::Render(
     XMMATRIX _viewProj
 )
 {
-    auto r =
-        &Renderer::GetInstance();
+    auto cbData =
+        reinterpret_cast<
+        Shader::ConstantBuffer*
+        >(
+            GetShader()
+            ->ConstantBufferAddress()
+            );
 
     XMMATRIX world =
         XMMatrixScaling(
@@ -36,13 +41,6 @@ void Unit::Render(
             m_position.y,
             m_position.z
         );
-
-    Shader::ConstantBuffer* cbData =
-        &GetShader()
-        ->GetConstantData()
-        [
-            r->GetFrameIndex()
-        ];
 
     XMStoreFloat4x4(
         &cbData->World,
@@ -72,7 +70,8 @@ void Unit::Render(
     );
 
     Mesh::Render(
-        world *
+        world
+        *
         _viewProj
     );
 }

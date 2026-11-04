@@ -47,57 +47,13 @@ void ShaderPhong::SetPipelineState()
 {
     Shader::SetPipelineState();
 
-    auto r =
-        &Renderer::GetInstance();
-
-    auto c =
-        r->GetCommands()
-        ->GetCommandList()
-        .Get();
-
-    CB_Phong* cbData =
+    auto cbData =
         reinterpret_cast<CB_Phong*>(
-            &GetConstantData()
-            [
-                r->GetFrameIndex()
-            ]
+            ConstantBufferAddress()
             );
 
     XMStoreFloat4(
-        &cbData->DiffuseColor,
-        FXMVECTOR
-        {
-            1.0f,
-            1.0f,
-            1.0f,
-            1.0f
-        }
-    );
-
-    XMStoreFloat4(
-        &cbData->AmbientLight,
-        FXMVECTOR
-        {
-            0.2f,
-            0.2f,
-            0.2f,
-            1.0f
-        }
-    );
-
-    XMStoreFloat3(
-        &cbData->LightPosition,
-        FXMVECTOR
-        {
-            0.5f,
-            0.5f,
-            -2.0f,
-            0.0f
-        }
-    );
-
-    XMStoreFloat4(
-        &cbData->LightColor,
+        &cbData->material.DiffuseColor,
         FXMVECTOR
         {
             1.0f,
@@ -108,7 +64,7 @@ void ShaderPhong::SetPipelineState()
     );
 
     XMStoreFloat(
-        &cbData->SpecularStrength,
+        &cbData->material.SpecularStrength,
         FXMVECTOR
         {
             4.0f
@@ -116,15 +72,128 @@ void ShaderPhong::SetPipelineState()
     );
 
     XMStoreFloat4(
-        &cbData->SpecularColor,
+        &cbData->material.SpecularColor,
         FXMVECTOR
         {
-            1.0f,
+            2.0f,
+            0.0f,
+            0.0f,
+            1.0f
+        }
+    );
+
+    FXMVECTOR lightPos =
+        FXMVECTOR
+    {
+        0.0f,
+        0.5f,
+        -1.0f,
+        0.0f
+    };
+
+    for (
+        UINT count = 0;
+        count < 5;
+        count++
+        )
+    {
+        float x =
+            -0.8f
+            +
+            0.4f
+            *
+            count;
+
+        FXMVECTOR origin =
+        {
+            x,
             0.0f,
             0.0f,
             0.0f
-        }
-    );
+        };
+
+        XMStoreFloat4(
+            &cbData
+            ->lights[count]
+            .AmbientColor,
+            FXMVECTOR
+            {
+                0.05f,
+                0.05f,
+                0.05f,
+                1.0f
+            }
+        );
+
+        XMStoreFloat3(
+            &cbData
+            ->lights[count]
+            .Position,
+            lightPos
+        );
+
+        XMStoreFloat4(
+            &cbData
+            ->lights[count]
+            .Color,
+            FXMVECTOR
+            {
+                count
+                *
+                0.25f,
+
+                1.0f,
+
+                0.0f,
+
+                1.0f
+            }
+        );
+
+        XMStoreFloat3(
+            &cbData
+            ->lights[count]
+            .ConstLinQuad,
+            FXMVECTOR
+            {
+                1.0f,
+                0.09f,
+                0.32f,
+                0.0f
+            }
+        );
+
+        XMStoreFloat3(
+            &cbData
+            ->lights[count]
+            .SpotDirection,
+            XMVectorSubtract(
+                origin,
+                lightPos
+            )
+        );
+
+        XMStoreFloat2(
+            &cbData
+            ->lights[count]
+            .SpotConeFalloff,
+            FXMVECTOR
+            {
+                XMConvertToRadians(
+                    10.0f
+                ),
+
+                100.0f,
+
+                0.0f,
+
+                0.0f
+            }
+        );
+    }
+
+    cbData->LightCount =
+        5;
 
     XMStoreFloat4(
         &cbData->CameraPosition,

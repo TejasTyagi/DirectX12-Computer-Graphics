@@ -47,20 +47,9 @@ void ShaderColor::SetPipelineState()
 {
     Shader::SetPipelineState();
 
-    auto r =
-        &Renderer::GetInstance();
-
-    auto c =
-        r->GetCommands()
-        ->GetCommandList()
-        .Get();
-
-    CB_Color* cbData =
+    auto cbData =
         reinterpret_cast<CB_Color*>(
-            &GetConstantData()
-            [
-                r->GetFrameIndex()
-            ]
+            ConstantBufferAddress()
             );
 
     XMStoreFloat4(
@@ -68,8 +57,8 @@ void ShaderColor::SetPipelineState()
         FXMVECTOR
         {
             1.0f,
-            0.0f,
-            0.0f,
+            1.0f,
+            1.0f,
             1.0f
         }
     );
