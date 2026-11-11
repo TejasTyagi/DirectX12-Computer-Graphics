@@ -8,10 +8,12 @@ class Texture
 {
 public:
     Texture();
+
     virtual ~Texture();
 
     void Initialize(
-		wstring _filename, Shader* _shader
+        string _filename,
+        Shader* _shader
     );
 
 private:
@@ -21,7 +23,9 @@ private:
 
     void CreateTexture();
 
-    void CreateShaderResourceView(Shader* _shader);
+    void CreateShaderResourceView(
+        Shader* _shader
+    );
 
     void UploadTexture();
 

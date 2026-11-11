@@ -52,6 +52,20 @@ void GameController::Initialize(
             ->GetWindowHeight()
         );
 
+    FontController
+        ::GetInstance()
+        .Initialize(
+            m_renderer
+            ->GetDevice()
+            .Get(),
+            m_renderer
+            ->GetCommands(),
+            m_renderer
+            ->GetRenderTargets(),
+            Renderer
+            ::GetFrameCount()
+        );
+
     m_camera =
         new Camera(
             m_windowC
@@ -112,6 +126,7 @@ void GameController::Run()
         new Unit();
 
     light->Initialize(
+        "Assets\\Models\\Teapot.obj",
         &shaderColor
     );
 
@@ -125,9 +140,9 @@ void GameController::Run()
 
     light->SetScale(
         XMFLOAT3(
-            0.1f,
-            0.1f,
-            0.1f
+            0.01f,
+            0.01f,
+            0.01f
         )
     );
 
@@ -141,80 +156,33 @@ void GameController::Run()
     shaderPhong
         .Initialize();
 
-    Texture* t0 =
-        new Texture();
+    Unit* unit =
+        new Unit();
 
-    t0->Initialize(
-        L"Assets\\Textures\\MetalFrameWood.dds",
+    unit->Initialize(
+        "Assets\\Models\\Teapot.obj",
         &shaderPhong
     );
 
-    Texture* t1 =
-        new Texture();
-
-    t1->Initialize(
-        L"Assets\\Textures\\MetalFrame.dds",
-        &shaderPhong
-    );
-
-    for (
-        int countX = 0;
-        countX < 10;
-        countX++
+    unit->SetPosition(
+        XMFLOAT3(
+            0.0f,
+            0.0f,
+            0.0f
         )
-    {
-        for (
-            int countY = 0;
-            countY < 10;
-            countY++
-            )
-        {
-            Unit* unit =
-                new Unit();
+    );
 
-            unit->Initialize(
-                &shaderPhong
-            );
+    unit->SetScale(
+        XMFLOAT3(
+            0.04f,
+            0.04f,
+            0.04f
+        )
+    );
 
-            unit->SetPosition(
-                XMFLOAT3(
-                    -1.0f
-                    +
-                    countX
-                    *
-                    0.2f,
-
-                    -1.0f
-                    +
-                    countY
-                    *
-                    0.2f,
-
-                    0.0f
-                )
-            );
-
-            unit->SetScale(
-                XMFLOAT3(
-                    0.2f,
-                    0.2f,
-                    0.2f
-                )
-            );
-
-            unit->SetTexDiffuse(
-                t0
-            );
-
-            unit->SetTexSpecular(
-                t1
-            );
-
-            units.push_back(
-                unit
-            );
-        }
-    }
+    units.push_back(
+        unit
+    );
 
     MSG msg =
     {};
@@ -288,9 +256,6 @@ void GameController::Run()
             ->GetViewProjection()
         );
     }
-
-    delete t0;
-    delete t1;
 
     for (
         auto u :

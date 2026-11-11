@@ -52,6 +52,15 @@ void ShaderPhong::SetPipelineState()
             ConstantBufferAddress()
             );
 
+    FXMVECTOR lightPos =
+        FXMVECTOR
+    {
+        0.0f,
+        0.5f,
+        -1.0f,
+        0.0f
+    };
+
     XMStoreFloat4(
         &cbData->material.DiffuseColor,
         FXMVECTOR
@@ -75,38 +84,28 @@ void ShaderPhong::SetPipelineState()
         &cbData->material.SpecularColor,
         FXMVECTOR
         {
-            2.0f,
+            1.0f,
             0.0f,
             0.0f,
             1.0f
         }
     );
 
-    FXMVECTOR lightPos =
-        FXMVECTOR
-    {
-        0.0f,
-        0.5f,
-        -1.0f,
-        0.0f
-    };
-
     for (
         UINT count = 0;
-        count < 5;
+        count < 1;
         count++
         )
     {
-        float x =
-            -0.8f
-            +
-            0.4f
-            *
-            count;
-
         FXMVECTOR origin =
         {
-            x,
+            -0.8f
+            +
+            (
+                0.5f
+                *
+                count
+            ),
             0.0f,
             0.0f,
             0.0f
@@ -118,9 +117,9 @@ void ShaderPhong::SetPipelineState()
             .AmbientColor,
             FXMVECTOR
             {
-                0.05f,
-                0.05f,
-                0.05f,
+                0.1f,
+                0.1f,
+                0.1f,
                 1.0f
             }
         );
@@ -138,14 +137,9 @@ void ShaderPhong::SetPipelineState()
             .Color,
             FXMVECTOR
             {
-                count
-                *
-                0.25f,
-
                 1.0f,
-
-                0.0f,
-
+                1.0f,
+                1.0f,
                 1.0f
             }
         );
@@ -182,18 +176,15 @@ void ShaderPhong::SetPipelineState()
                 XMConvertToRadians(
                     10.0f
                 ),
-
                 100.0f,
-
                 0.0f,
-
                 0.0f
             }
         );
     }
 
     cbData->LightCount =
-        5;
+        1;
 
     XMStoreFloat4(
         &cbData->CameraPosition,

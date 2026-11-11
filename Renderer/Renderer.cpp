@@ -1,5 +1,6 @@
 #include "Renderer.h"
 #include "CommandController.h"
+#include "FontController.h"
 
 Renderer::Renderer()
 {
@@ -8,9 +9,14 @@ Renderer::Renderer()
     m_swapChain = nullptr;
     m_rtvHeap = nullptr;
 
-    for (int count = 0; count < m_frameCount; count++)
+    for (
+        int count = 0;
+        count < m_frameCount;
+        count++
+        )
     {
-        m_renderTargets[count] = nullptr;
+        m_renderTargets[count] =
+            nullptr;
     }
 
     m_fence = nullptr;
@@ -53,7 +59,9 @@ void Renderer::ConfigurePipeline(
         SUCCEEDED(
             CreateDXGIFactory2(
                 dxgiFactoryFlags,
-                IID_PPV_ARGS(&m_factory)
+                IID_PPV_ARGS(
+                    &m_factory
+                )
             )
         ),
         "Create DXGI factory failed"
@@ -90,7 +98,8 @@ void Renderer::ConfigurePipeline(
         DXGI_MWA_NO_ALT_ENTER
     );
 
-    m_initialized = true;
+    m_initialized =
+        true;
 }
 
 void Renderer::CreateViewport(
@@ -102,22 +111,31 @@ void Renderer::CreateViewport(
         CD3DX12_VIEWPORT(
             0.0f,
             0.0f,
-            static_cast<float>(_wWidth),
-            static_cast<float>(_wHeight)
+            static_cast<float>(
+                _wWidth
+                ),
+            static_cast<float>(
+                _wHeight
+                )
         );
 
     m_scissorRect =
         CD3DX12_RECT(
             0,
             0,
-            static_cast<LONG>(_wWidth),
-            static_cast<LONG>(_wHeight)
+            static_cast<LONG>(
+                _wWidth
+                ),
+            static_cast<LONG>(
+                _wHeight
+                )
         );
 }
 
 UINT Renderer::EnableDebugLayer()
 {
-    UINT dxgiFactoryFlags = 0;
+    UINT dxgiFactoryFlags =
+        0;
 
 #if defined(_DEBUG)
 
@@ -212,7 +230,8 @@ void Renderer::GetHardwareAdapter(
     bool _reqHighPerfAdapter
 )
 {
-    *_adapter = nullptr;
+    *_adapter =
+        nullptr;
 
     ComPtr<IDXGIAdapter1>
         adapter;
@@ -222,7 +241,8 @@ void Renderer::GetHardwareAdapter(
 
     if (
         SUCCEEDED(
-            _factory->QueryInterface(
+            _factory
+            ->QueryInterface(
                 IID_PPV_ARGS(
                     &factory6
                 )
@@ -256,14 +276,16 @@ void Renderer::GetHardwareAdapter(
         ++adapterIndex
             )
         {
-            DXGI_ADAPTER_DESC1 desc;
+            DXGI_ADAPTER_DESC1
+                desc;
 
             adapter->GetDesc1(
                 &desc
             );
 
             if (
-                desc.Flags &
+                desc.Flags
+                &
                 DXGI_ADAPTER_FLAG_SOFTWARE
                 )
             {
@@ -289,7 +311,8 @@ void Renderer::GetHardwareAdapter(
     }
 
     if (
-        adapter.Get() ==
+        adapter.Get()
+        ==
         nullptr
         )
     {
@@ -307,14 +330,16 @@ void Renderer::GetHardwareAdapter(
             ++adapterIndex
             )
         {
-            DXGI_ADAPTER_DESC1 desc;
+            DXGI_ADAPTER_DESC1
+                desc;
 
             adapter->GetDesc1(
                 &desc
             );
 
             if (
-                desc.Flags &
+                desc.Flags
+                &
                 DXGI_ADAPTER_FLAG_SOFTWARE
                 )
             {
@@ -350,7 +375,8 @@ void Renderer::CreateSwapChain(
 )
 {
     DXGI_SWAP_CHAIN_DESC1
-        swapChainDesc = {};
+        swapChainDesc =
+    {};
 
     swapChainDesc.BufferCount =
         m_frameCount;
@@ -370,7 +396,8 @@ void Renderer::CreateSwapChain(
     swapChainDesc.SwapEffect =
         DXGI_SWAP_EFFECT_FLIP_DISCARD;
 
-    swapChainDesc.SampleDesc.Count = 1;
+    swapChainDesc.SampleDesc.Count =
+        1;
 
     ComPtr<IDXGISwapChain1>
         swapChain;
@@ -409,7 +436,8 @@ void Renderer::CreateSwapChain(
 void Renderer::CreateRenderTargetView()
 {
     D3D12_DESCRIPTOR_HEAP_DESC
-        rtvHeapDesc = {};
+        rtvHeapDesc =
+    {};
 
     rtvHeapDesc.NumDescriptors =
         m_frameCount;
@@ -466,7 +494,8 @@ void Renderer::CreateRenderTargetView()
 
         m_device
             ->CreateRenderTargetView(
-                m_renderTargets[n].Get(),
+                m_renderTargets[n]
+                .Get(),
                 nullptr,
                 rtvHandle
             );
@@ -482,7 +511,8 @@ void Renderer::CreateFence()
 {
     M_ASSERT(
         SUCCEEDED(
-            m_device->CreateFence(
+            m_device
+            ->CreateFence(
                 0,
                 D3D12_FENCE_FLAG_NONE,
                 IID_PPV_ARGS(
@@ -493,7 +523,8 @@ void Renderer::CreateFence()
         "Failed to create fence."
     );
 
-    m_fenceValue = 1;
+    m_fenceValue =
+        1;
 
     m_fenceEvent =
         CreateEvent(
@@ -504,7 +535,9 @@ void Renderer::CreateFence()
         );
 
     M_ASSERT(
-        m_fenceEvent != nullptr,
+        m_fenceEvent
+        !=
+        nullptr,
         "Failed to create fence event."
     );
 }
@@ -588,6 +621,48 @@ void Renderer::Render(
             ->GetShader()
             ->IncrementCurrentObjectIndex();
     }
+
+    m_commands->Close();
+
+    m_commands->Execute();
+
+    m_commands
+        ->GetCommandList()
+        ->Reset(
+            m_commands
+            ->GetCommandAllocator()
+            .Get(),
+            nullptr
+        );
+
+    FontController
+        ::GetInstance()
+        .Write(
+            L"Segoe UI 32",
+            D2D1_RECT_F(
+                20,
+                20,
+                800,
+                60
+            ),
+            D2D1::ColorF::Yellow,
+            m_frameIndex
+        );
+
+    FontController
+        ::GetInstance()
+        .Write(
+            L"Arial 20",
+            D2D1_RECT_F(
+                20,
+                80,
+                800,
+                120
+            ),
+            D2D1::ColorF::White,
+            m_frameIndex
+        );
+
     m_commands->AddBarrier(
         m_renderTargets[
             m_frameIndex
@@ -613,10 +688,13 @@ void Renderer::Render(
 
     WaitForPreviousFrame();
 }
+
 void Renderer::Destroy()
 {
     if (!m_initialized)
+    {
         return;
+    }
 
     WaitForPreviousFrame();
 
@@ -625,11 +703,13 @@ void Renderer::Destroy()
     );
 
     delete m_commands;
-    m_commands = nullptr;
 
-    m_initialized = false;
+    m_commands =
+        nullptr;
+
+    m_initialized =
+        false;
 }
-
 
 void Renderer::WaitForPreviousFrame()
 {
@@ -654,7 +734,8 @@ void Renderer::WaitForPreviousFrame()
     if (
         m_fence
         ->GetCompletedValue()
-        < fence
+        <
+        fence
         )
     {
         M_ASSERT(

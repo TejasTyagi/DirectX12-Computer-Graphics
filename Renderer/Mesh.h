@@ -4,7 +4,8 @@
 
 class Texture;
 
-class Mesh : public IRenderable
+class Mesh :
+    public IRenderable
 {
 public:
     Mesh();
@@ -12,6 +13,7 @@ public:
     virtual ~Mesh();
 
     void Initialize(
+        string _filename,
         Shader* _shader
     );
 
@@ -20,7 +22,9 @@ public:
     );
 
 private:
-    void CreateVertexBuffer();
+    void CreateVertexBuffer(
+        string _fileName
+    );
 
     void CreateIndexBuffer();
 

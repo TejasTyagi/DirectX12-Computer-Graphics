@@ -33,6 +33,12 @@ public:
         return m_rtvHeap;
     }
 
+    ComPtr<ID3D12Resource>*
+        GetRenderTargets()
+    {
+        return m_renderTargets;
+    }
+
     float* GetBGColor()
     {
         return m_bgColor;

@@ -21,16 +21,24 @@ Texture::~Texture()
 }
 
 void Texture::Initialize(
-    wstring _filename,Shader* _shader
+    string _filename,
+    Shader* _shader
 )
 {
+    wstring wFilenamestr(
+        _filename.begin(),
+        _filename.end()
+    );
+
     LoadTextureFromFile(
-        _filename
+        wFilenamestr
     );
 
     CreateTexture();
 
-    CreateShaderResourceView(_shader);
+    CreateShaderResourceView(
+        _shader
+    );
 
     UploadTexture();
 }

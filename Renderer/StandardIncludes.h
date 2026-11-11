@@ -11,10 +11,15 @@
 #include <cstring>
 #include <wrl.h>
 #include <random>
+#include <fstream>
+#include <map>
 
 // DirectX 12
 #include <initguid.h>
 #include <d3d12.h>
+#include <d3d11on12.h>
+#include <d2d1_3.h>
+#include <dwrite_3.h>
 #include <dxgi1_6.h>
 #include <d3dcompiler.h>
 #include <DirectXMath.h>
@@ -37,6 +42,7 @@ using namespace DirectX;
 #include "Shader.h"
 #include "Mesh.h"
 #include "Camera.h"
+#include "FontController.h"
 
 #define M_ASSERT(_cond, _msg) \
     if (!(_cond)) { OutputDebugStringA(_msg); OutputDebugStringA(GetError()); std::abort(); }
