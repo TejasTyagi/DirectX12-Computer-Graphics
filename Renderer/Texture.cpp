@@ -4,8 +4,14 @@
 
 Texture::Texture()
 {
-    m_texture = nullptr;
-    m_ddsLoader = nullptr;
+    m_texture =
+        nullptr;
+
+    m_ddsLoader =
+        nullptr;
+
+    m_index =
+        -1;
 }
 
 Texture::~Texture()
@@ -131,11 +137,23 @@ void Texture::CreateShaderResourceView(Shader* _shader)
             D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
         );
 
+    UINT srvIndex =
+        _shader
+        ->NextSRVIndex();
+
     CD3DX12_CPU_DESCRIPTOR_HANDLE
-        srvHandle(_shader->GetDescrHeap()->GetCPUDescriptorHandleForHeapStart(),
-            _shader->NextSRVIndex(),
+        srvHandle(
+            _shader
+            ->GetDescrHeap()
+            ->GetCPUDescriptorHandleForHeapStart(),
+            srvIndex,
             descriptorSize
         );
+
+    m_index =
+        srvIndex
+        -
+        1;
 
     D3D12_SHADER_RESOURCE_VIEW_DESC
         srvDesc = {};

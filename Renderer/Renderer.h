@@ -56,6 +56,11 @@ public:
         int _wHeight
     );
 
+    void CreateDepthBufferView(
+        int _wWidth,
+        int _wHeight
+    );
+
     void Render(
         vector<IRenderable*>& _renderables,
         XMMATRIX _viewProj
@@ -126,4 +131,11 @@ private:
     float m_bgColor[4];
 
     CommandController* m_commands;
+
+    ComPtr<ID3D12Resource>
+        m_depthBuffer;
+
+    ComPtr<ID3D12DescriptorHeap>
+        m_dsvHeap;
+
 };

@@ -43,9 +43,13 @@ void ShaderColor::CreateConstantBuffer(
     );
 }
 
-void ShaderColor::SetPipelineState()
+void ShaderColor::SetPipelineState(
+    IRenderable* _renderable
+)
 {
-    Shader::SetPipelineState();
+    Shader::SetPipelineState(
+        _renderable
+    );
 
     auto cbData =
         reinterpret_cast<CB_Color*>(
@@ -54,8 +58,7 @@ void ShaderColor::SetPipelineState()
 
     XMStoreFloat4(
         &cbData->Color,
-        FXMVECTOR
-        {
+        FXMVECTOR{
             1.0f,
             1.0f,
             1.0f,

@@ -113,6 +113,9 @@ void GameController::Run()
     m_toolsC
         ->ShowForm();
 
+    bool firstFrame =
+        true;
+
     vector<IRenderable*>
         units;
 
@@ -177,6 +180,42 @@ void GameController::Run()
             0.04f,
             0.04f,
             0.04f
+        )
+    );
+
+    units.push_back(
+        unit
+    );
+
+    unit =
+        new Unit();
+
+    unit->Initialize(
+        "Assets\\Models\\Plane.obj",
+        &shaderPhong
+    );
+
+    unit->SetPosition(
+        XMFLOAT3(
+            0.0f,
+            0.0f,
+            0.0f
+        )
+    );
+
+    unit->SetRotation(
+        XMFLOAT3(
+            0.0f,
+            135.0f,
+            0.0f
+        )
+    );
+
+    unit->SetScale(
+        XMFLOAT3(
+            0.3f,
+            0.3f,
+            0.3f
         )
     );
 
@@ -255,6 +294,43 @@ void GameController::Run()
             m_camera
             ->GetViewProjection()
         );
+
+        if (firstFrame)
+        {
+            HWND hwnd =
+                m_windowC
+                ->GetHWND();
+
+            ShowWindow(
+                hwnd,
+                SW_RESTORE
+            );
+
+            SetWindowPos(
+                hwnd,
+                HWND_TOP,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE
+                |
+                SWP_NOSIZE
+                |
+                SWP_SHOWWINDOW
+            );
+
+            SetForegroundWindow(
+                hwnd
+            );
+
+            SetFocus(
+                hwnd
+            );
+
+            firstFrame =
+                false;
+        }
     }
 
     for (

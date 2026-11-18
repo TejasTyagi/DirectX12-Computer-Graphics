@@ -131,9 +131,15 @@ public:
 
     void Initialize();
 
-    virtual void SetPipelineState();
+    virtual void SetPipelineState(
+        IRenderable* _renderable
+    );
 
     unsigned int NextSRVIndex();
+
+    static constexpr UINT
+        MAX_TEXTURES =
+        8;
 
 protected:
     virtual void CreatePipelineState();

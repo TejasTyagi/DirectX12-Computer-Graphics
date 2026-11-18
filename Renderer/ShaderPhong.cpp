@@ -43,9 +43,13 @@ void ShaderPhong::CreateConstantBuffer(
     );
 }
 
-void ShaderPhong::SetPipelineState()
+void ShaderPhong::SetPipelineState(
+    IRenderable* _renderable
+)
 {
-    Shader::SetPipelineState();
+    Shader::SetPipelineState(
+        _renderable
+    );
 
     auto cbData =
         reinterpret_cast<CB_Phong*>(
@@ -62,7 +66,9 @@ void ShaderPhong::SetPipelineState()
     };
 
     XMStoreFloat4(
-        &cbData->material.DiffuseColor,
+        &cbData
+        ->material
+        .DiffuseColor,
         FXMVECTOR
         {
             1.0f,
@@ -73,7 +79,9 @@ void ShaderPhong::SetPipelineState()
     );
 
     XMStoreFloat(
-        &cbData->material.SpecularStrength,
+        &cbData
+        ->material
+        .SpecularStrength,
         FXMVECTOR
         {
             4.0f
@@ -81,7 +89,9 @@ void ShaderPhong::SetPipelineState()
     );
 
     XMStoreFloat4(
-        &cbData->material.SpecularColor,
+        &cbData
+        ->material
+        .SpecularColor,
         FXMVECTOR
         {
             1.0f,
@@ -91,6 +101,35 @@ void ShaderPhong::SetPipelineState()
         }
     );
 
+    cbData
+        ->material
+        .TexIndDiffuse =
+        _renderable
+        ->GetTexDiffuse()
+        ->GetIndex();
+
+    if (
+        _renderable
+        ->GetTexSpecular()
+        ==
+        nullptr
+        )
+    {
+        cbData
+            ->material
+            .TexIndSpecular =
+            -1;
+    }
+    else
+    {
+        cbData
+            ->material
+            .TexIndSpecular =
+            _renderable
+            ->GetTexSpecular()
+            ->GetIndex();
+    }
+
     for (
         UINT count = 0;
         count < 1;
@@ -98,6 +137,7 @@ void ShaderPhong::SetPipelineState()
         )
     {
         FXMVECTOR origin =
+            FXMVECTOR
         {
             -0.8f
             +
@@ -183,11 +223,13 @@ void ShaderPhong::SetPipelineState()
         );
     }
 
-    cbData->LightCount =
+    cbData
+        ->LightCount =
         1;
 
     XMStoreFloat4(
-        &cbData->CameraPosition,
+        &cbData
+        ->CameraPosition,
         FXMVECTOR
         {
             0.0f,

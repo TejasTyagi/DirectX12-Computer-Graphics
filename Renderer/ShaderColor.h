@@ -15,7 +15,7 @@ public:
     };
 
     virtual void
-        SetPipelineState()
+        SetPipelineState(IRenderable* _renderable)
         override;
 
 protected:

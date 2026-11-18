@@ -14,7 +14,9 @@ public:
     {
         XMFLOAT4 DiffuseColor;
         float SpecularStrength;
-        XMFLOAT3 pad1;
+        int32_t TexIndDiffuse;
+        int32_t TexIndSpecular;
+        float pad0;
         XMFLOAT4 SpecularColor;
     };
 
@@ -51,7 +53,7 @@ public:
     };
 
     virtual void
-        SetPipelineState()
+        SetPipelineState(IRenderable* _renderable)
         override;
 
 protected:

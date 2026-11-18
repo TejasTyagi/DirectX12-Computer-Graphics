@@ -11,6 +11,11 @@ public:
 
     virtual ~Texture();
 
+	int GetIndex() const
+	{
+		return m_index;
+	}
+
     void Initialize(
         string _filename,
         Shader* _shader
@@ -33,4 +38,6 @@ private:
 
     ComPtr<ID3D12Resource>
         m_texture;
+
+	int m_index;
 };

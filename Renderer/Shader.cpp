@@ -133,7 +133,7 @@ void Shader::CreateRootSignature()
 
     srvRange.Init(
         D3D12_DESCRIPTOR_RANGE_TYPE_SRV,
-        2,
+        MAX_TEXTURES,
         0
     );
 
@@ -226,6 +226,24 @@ void Shader::CreateRootSignature()
 
 void Shader::CreatePipelineState()
 {
+    D3D12_DEPTH_STENCIL_DESC
+        dsDesc =
+    {};
+
+    dsDesc.DepthEnable =
+        TRUE;
+
+    dsDesc.DepthWriteMask =
+        D3D12_DEPTH_WRITE_MASK_ALL;
+
+    dsDesc.DepthFunc =
+        D3D12_COMPARISON_FUNC_LESS;
+
+    dsDesc.StencilEnable =
+        FALSE;
+
+
+
     D3D12_GRAPHICS_PIPELINE_STATE_DESC
         psoDesc = {};
 
@@ -258,11 +276,17 @@ void Shader::CreatePipelineState()
             D3D12_DEFAULT
         );
 
-    psoDesc.DepthStencilState.DepthEnable =
-        FALSE;
+    psoDesc.DepthStencilState =
+        dsDesc;
 
-    psoDesc.DepthStencilState.StencilEnable =
-        FALSE;
+    psoDesc.DSVFormat =
+        DXGI_FORMAT_D32_FLOAT;
+
+    //psoDesc.DepthStencilState.DepthEnable =
+    //    FALSE;
+
+    //psoDesc.DepthStencilState.StencilEnable =
+    //    FALSE;
 
     psoDesc.SampleMask =
         UINT_MAX;
@@ -359,7 +383,7 @@ void Shader::CreateConstantBuffer(
         heapDesc = {};
 
     heapDesc.NumDescriptors =
-        3;
+        MAX_TEXTURES;
 
     heapDesc.Type =
         D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
@@ -451,7 +475,7 @@ void Shader::BindObjectCB()
         );
 }
 
-void Shader::SetPipelineState()
+void Shader::SetPipelineState(IRenderable* _renderable)
 {
     auto r =
         &Renderer::GetInstance();

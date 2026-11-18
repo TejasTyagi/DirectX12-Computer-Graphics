@@ -86,6 +86,11 @@ void Renderer::ConfigurePipeline(
 
     CreateRenderTargetView();
 
+    CreateDepthBufferView(
+        _wWidth,
+        _wHeight
+    );
+
     CreateFence();
 
     CreateViewport(
@@ -570,6 +575,10 @@ void Renderer::Render(
             m_rtvDescriptorSize
         );
 
+    auto dsvHandle =
+        m_dsvHeap
+        ->GetCPUDescriptorHandleForHeapStart();
+
     auto c =
         m_commands
         ->GetCommandList()
@@ -579,7 +588,7 @@ void Renderer::Render(
         1,
         &rtvHandle,
         FALSE,
-        nullptr
+        &dsvHandle
     );
 
     c->RSSetViewports(
@@ -599,14 +608,29 @@ void Renderer::Render(
         nullptr
     );
 
+    c->ClearDepthStencilView(
+        dsvHandle,
+        D3D12_CLEAR_FLAG_DEPTH,
+        1.0f,
+        0,
+        0,
+        nullptr
+    );
+
     for (
         auto& renderable :
         _renderables
         )
     {
-        renderable
-            ->GetShader()
-            ->SetPipelineState();
+        Shader* s =
+            renderable
+            ->GetShader();
+
+        s->SetPipelineState(
+            renderable
+        );
+
+        s->BindObjectCB();
 
         renderable
             ->GetShader()
@@ -635,33 +659,33 @@ void Renderer::Render(
             nullptr
         );
 
-    FontController
-        ::GetInstance()
-        .Write(
-            L"Segoe UI 32",
-            D2D1_RECT_F(
-                20,
-                20,
-                800,
-                60
-            ),
-            D2D1::ColorF::Yellow,
-            m_frameIndex
-        );
+    //FontController
+    //    ::GetInstance()
+    //    .Write(
+    //        L"Segoe UI 32",
+    //        D2D1_RECT_F(
+    //            20,
+    //            20,
+    //            800,
+    //            60
+    //        ),
+    //        D2D1::ColorF::Yellow,
+    //        m_frameIndex
+    //    );
 
-    FontController
-        ::GetInstance()
-        .Write(
-            L"Arial 20",
-            D2D1_RECT_F(
-                20,
-                80,
-                800,
-                120
-            ),
-            D2D1::ColorF::White,
-            m_frameIndex
-        );
+    //FontController
+    //    ::GetInstance()
+    //    .Write(
+    //        L"Arial 20",
+    //        D2D1_RECT_F(
+    //            20,
+    //            80,
+    //            800,
+    //            120
+    //        ),
+    //        D2D1::ColorF::White,
+    //        m_frameIndex
+    //    );
 
     m_commands->AddBarrier(
         m_renderTargets[
@@ -758,4 +782,120 @@ void Renderer::WaitForPreviousFrame()
     m_frameIndex =
         m_swapChain
         ->GetCurrentBackBufferIndex();
+}
+
+void Renderer::CreateDepthBufferView(
+    int _wWidth,
+    int _wHeight
+)
+{
+    D3D12_DESCRIPTOR_HEAP_DESC
+        dsvHeapDesc =
+    {};
+
+    dsvHeapDesc.NumDescriptors =
+        1;
+
+    dsvHeapDesc.Type =
+        D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+
+    dsvHeapDesc.Flags =
+        D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+
+    M_ASSERT(
+        SUCCEEDED(
+            m_device
+            ->CreateDescriptorHeap(
+                &dsvHeapDesc,
+                IID_PPV_ARGS(
+                    &m_dsvHeap
+                )
+            )
+        ),
+        "Failed to create depth buffer descriptor heap."
+    );
+
+    D3D12_RESOURCE_DESC
+        depthDesc =
+    {};
+
+    depthDesc.Dimension =
+        D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+
+    depthDesc.Width =
+        _wWidth;
+
+    depthDesc.Height =
+        _wHeight;
+
+    depthDesc.DepthOrArraySize =
+        1;
+
+    depthDesc.MipLevels =
+        1;
+
+    depthDesc.Format =
+        DXGI_FORMAT_D32_FLOAT;
+
+    depthDesc.SampleDesc.Count =
+        1;
+
+    depthDesc.Layout =
+        D3D12_TEXTURE_LAYOUT_UNKNOWN;
+
+    depthDesc.Flags =
+        D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+
+    D3D12_CLEAR_VALUE
+        depthClear =
+    {};
+
+    depthClear.Format =
+        DXGI_FORMAT_D32_FLOAT;
+
+    depthClear.DepthStencil.Depth =
+        1.0f;
+
+    depthClear.DepthStencil.Stencil =
+        0;
+
+    CD3DX12_HEAP_PROPERTIES
+        props(
+            D3D12_HEAP_TYPE_DEFAULT
+        );
+
+    M_ASSERT(
+        SUCCEEDED(
+            m_device
+            ->CreateCommittedResource(
+                &props,
+                D3D12_HEAP_FLAG_NONE,
+                &depthDesc,
+                D3D12_RESOURCE_STATE_DEPTH_WRITE,
+                &depthClear,
+                IID_PPV_ARGS(
+                    &m_depthBuffer
+                )
+            )
+        ),
+        "Failed to create depth buffer committed resource."
+    );
+
+    D3D12_DEPTH_STENCIL_VIEW_DESC
+        dsvDesc =
+    {};
+
+    dsvDesc.Format =
+        DXGI_FORMAT_D32_FLOAT;
+
+    dsvDesc.ViewDimension =
+        D3D12_DSV_DIMENSION_TEXTURE2D;
+
+    m_device
+        ->CreateDepthStencilView(
+            m_depthBuffer.Get(),
+            &dsvDesc,
+            m_dsvHeap
+            ->GetCPUDescriptorHandleForHeapStart()
+        );
 }

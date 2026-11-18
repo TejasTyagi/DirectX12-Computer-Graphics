@@ -2,7 +2,9 @@ struct Material
 {
     float4 DiffuseColor;
     float SpecularStrength;
-    float3 pad1;
+    int texIndDiffuse;
+    int texIndSpecular;
+    float pad0;
     float4 SpecularColor;
 };
 
@@ -59,10 +61,10 @@ struct VSInput
     float2 uv : TEXCOORD0;
 };
 
-Texture2D g_diffuse : register(t0);
-Texture2D g_specular : register(t1);
+#define MAX_TEXTURES 8
 
-SamplerState g_sampler : register(s0);
+Texture2D g_Textures[MAX_TEXTURES] : register(t0);
+SamplerState g_Sampler : register(s0);
 
 PSInput VSMain(
     VSInput _input
@@ -110,9 +112,57 @@ PSInput VSMain(
     return result;
 }
 
-float4 PSMain(PSInput input) : SV_TARGET
+
+float4 SampleTexture(
+    int index,
+    float2 uv
+)
 {
-    input.normal = normalize(input.normal);
+    if (index == -1)
+        return float4(0, 0, 0, 1);
+    if (index == 0)
+        return g_Textures[0].Sample(g_Sampler, uv);
+    if (index == 1)
+        return g_Textures[1].Sample(g_Sampler, uv);
+    if (index == 2)
+        return g_Textures[2].Sample(g_Sampler, uv);
+    if (index == 3)
+        return g_Textures[3].Sample(g_Sampler, uv);
+    if (index == 4)
+        return g_Textures[4].Sample(g_Sampler, uv);
+    if (index == 5)
+        return g_Textures[5].Sample(g_Sampler, uv);
+    if (index == 6)
+        return g_Textures[6].Sample(g_Sampler, uv);
+    if (index == 7)
+        return g_Textures[7].Sample(g_Sampler, uv);
+
+    return float4(1, 0, 1, 1);
+}
+
+float4 PSMain(
+    PSInput input
+) : SV_TARGET
+{
+    float4 diffColor =
+        SampleTexture(
+            material.texIndDiffuse,
+            input.uv
+        );
+
+    if (
+        diffColor.a
+        ==
+        0.0f
+    )
+    {
+        discard;
+    }
+
+    input.normal =
+        normalize(
+            input.normal
+        );
 
     float3 finalColor =
         float3(
@@ -120,7 +170,7 @@ float4 PSMain(PSInput input) : SV_TARGET
             0.0f,
             0.0f
         );
-
+    
     for (
         uint count = 0;
         count < lightCount;
@@ -189,36 +239,31 @@ float4 PSMain(PSInput input) : SV_TARGET
             );
 
         float4 ambientColor =
-            g_diffuse.Sample(
-                g_sampler,
-                input.uv
-            )
+            diffColor
             *
-            lights[count].AmbientColor;
+            lights[count]
+            .AmbientColor;
 
         float4 diffuseColor =
             lambertianStrength
             *
-            g_diffuse.Sample(
-                g_sampler,
-                input.uv
-            )
+            diffColor
             *
             material.DiffuseColor
             *
             att;
 
         float4 specularColor =
-            specularStrength
-            *
-            g_specular.Sample(
-                g_sampler,
-                input.uv
-            )
-            *
-            material.SpecularColor
-            *
-            att;
+        specularStrength
+        *
+        SampleTexture(
+            material.texIndSpecular,
+            input.uv
+        )
+        *
+        material.SpecularColor
+        *
+        att;
 
         finalColor +=
             (
@@ -236,6 +281,6 @@ float4 PSMain(PSInput input) : SV_TARGET
 
     return float4(
         finalColor,
-        1.0f
+        diffColor.a
     );
 }
