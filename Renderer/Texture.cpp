@@ -275,10 +275,7 @@ void Texture::UploadTexture()
         );
 
     textureData.SlicePitch =
-        static_cast<LONG_PTR>(
-            static_cast<UINT64>(
                 textureData.RowPitch
-                )
             *
             static_cast<UINT64>(
                 blocksHigh
