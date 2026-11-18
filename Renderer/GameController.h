@@ -5,10 +5,12 @@
 class Renderer;
 class ToolsController;
 
-class GameController : public Singleton<GameController>
+class GameController :
+    public Singleton<GameController>
 {
 public:
     GameController();
+
     virtual ~GameController();
 
     void Initialize(
@@ -19,10 +21,14 @@ public:
     void Run();
 
 private:
-    WindowController* m_windowC;
-    Renderer* m_renderer;
-    Camera* m_camera;
-    ToolsController* m_toolsC;
+    WindowController*
+        m_windowC;
+
+    Renderer*
+        m_renderer;
+
+    ToolsController*
+        m_toolsC;
 
     float RndF(
         float _min,

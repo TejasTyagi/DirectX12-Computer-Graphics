@@ -12,6 +12,9 @@ Texture::Texture()
 
     m_index =
         -1;
+
+    m_arraySize =
+        1;
 }
 
 Texture::~Texture()
@@ -22,7 +25,9 @@ Texture::~Texture()
         )
     {
         delete m_ddsLoader;
-        m_ddsLoader = nullptr;
+
+        m_ddsLoader =
+            nullptr;
     }
 }
 
@@ -56,17 +61,25 @@ void Texture::LoadTextureFromFile(
     m_ddsLoader =
         new DDSLoad();
 
-    m_ddsLoader->Load(
-        _filename
-    );
+    m_ddsLoader
+        ->Load(
+            _filename
+        );
 }
 
-void Texture::CreateTexture()
+void Texture::CreateTexture(
+    UINT16 _arraySize
+)
 {
-    D3D12_RESOURCE_DESC
-        textureDesc = {};
+    m_arraySize =
+        _arraySize;
 
-    textureDesc.MipLevels = 1;
+    D3D12_RESOURCE_DESC
+        textureDesc =
+    {};
+
+    textureDesc.MipLevels =
+        1;
 
     textureDesc.Format =
         m_ddsLoader
@@ -85,11 +98,14 @@ void Texture::CreateTexture()
     textureDesc.Flags =
         D3D12_RESOURCE_FLAG_NONE;
 
-    textureDesc.DepthOrArraySize = 1;
+    textureDesc.DepthOrArraySize =
+        _arraySize;
 
-    textureDesc.SampleDesc.Count = 1;
+    textureDesc.SampleDesc.Count =
+        1;
 
-    textureDesc.SampleDesc.Quality = 0;
+    textureDesc.SampleDesc.Quality =
+        0;
 
     textureDesc.Dimension =
         D3D12_RESOURCE_DIMENSION_TEXTURE2D;
@@ -100,7 +116,8 @@ void Texture::CreateTexture()
         );
 
     auto device =
-        Renderer::GetInstance()
+        Renderer
+        ::GetInstance()
         .GetDevice()
         .Get();
 
@@ -122,13 +139,18 @@ void Texture::CreateTexture()
     );
 }
 
-void Texture::CreateShaderResourceView(Shader* _shader)
+void Texture::CreateShaderResourceView(
+    Shader* _shader,
+    D3D12_SRV_DIMENSION _dimension
+)
 {
     auto r =
-        &Renderer::GetInstance();
+        &Renderer
+        ::GetInstance();
 
     auto device =
-        r->GetDevice()
+        r
+        ->GetDevice()
         .Get();
 
     UINT descriptorSize =
@@ -156,7 +178,8 @@ void Texture::CreateShaderResourceView(Shader* _shader)
         1;
 
     D3D12_SHADER_RESOURCE_VIEW_DESC
-        srvDesc = {};
+        srvDesc =
+    {};
 
     srvDesc.Shader4ComponentMapping =
         D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
@@ -166,9 +189,34 @@ void Texture::CreateShaderResourceView(Shader* _shader)
         ->GetFormat();
 
     srvDesc.ViewDimension =
-        D3D12_SRV_DIMENSION_TEXTURE2D;
+        _dimension;
 
-    srvDesc.Texture2D.MipLevels = 1;
+    if (
+        _dimension
+        ==
+        D3D12_SRV_DIMENSION_TEXTURECUBE
+        )
+    {
+        srvDesc.TextureCube.MostDetailedMip =
+            0;
+
+        srvDesc.TextureCube.MipLevels =
+            1;
+
+        srvDesc.TextureCube.ResourceMinLODClamp =
+            0.0f;
+    }
+    else
+    {
+        srvDesc.Texture2D.MostDetailedMip =
+            0;
+
+        srvDesc.Texture2D.MipLevels =
+            1;
+
+        srvDesc.Texture2D.ResourceMinLODClamp =
+            0.0f;
+    }
 
     device
         ->CreateShaderResourceView(
@@ -187,7 +235,7 @@ void Texture::UploadTexture()
         GetRequiredIntermediateSize(
             m_texture.Get(),
             0,
-            1
+            m_arraySize
         );
 
     auto heapProps =
@@ -196,15 +244,18 @@ void Texture::UploadTexture()
         );
 
     auto resDescr =
-        CD3DX12_RESOURCE_DESC::Buffer(
+        CD3DX12_RESOURCE_DESC
+        ::Buffer(
             uploadBufferSize
         );
 
     auto r =
-        &Renderer::GetInstance();
+        &Renderer
+        ::GetInstance();
 
     auto device =
-        r->GetDevice()
+        r
+        ->GetDevice()
         .Get();
 
     auto res =
@@ -225,77 +276,160 @@ void Texture::UploadTexture()
         "Failed to create texture upload heap."
     );
 
-    D3D12_SUBRESOURCE_DATA
-        textureData = {};
-
-    textureData.pData =
+    UINT64 width =
         m_ddsLoader
-        ->GetData();
+        ->GetHeader()
+        ->width;
 
-    UINT blocksPerRow =
-        max(
-            1u,
-            (
-                m_ddsLoader
-                ->GetHeader()
-                ->width + 3
-                ) / 4
-        );
+    UINT64 height =
+        m_ddsLoader
+        ->GetHeader()
+        ->height;
 
-    UINT blockSize = 16;
+    DXGI_FORMAT format =
+        m_ddsLoader
+        ->GetFormat();
+
+    UINT64 rowPitch =
+        0;
+
+    UINT64 slicePitch =
+        0;
 
     if (
-        m_ddsLoader
-        ->GetFormat() ==
-        DXGI_FORMAT_BC1_UNORM
+        format == DXGI_FORMAT_BC1_UNORM
+        ||
+        format == DXGI_FORMAT_BC4_UNORM
+        ||
+        format == DXGI_FORMAT_BC4_SNORM
         )
     {
-        blockSize = 8;
+        UINT64 blocksWide =
+            max<UINT64>(
+                1,
+                (width + 3) / 4
+            );
+
+        UINT64 blocksHigh =
+            max<UINT64>(
+                1,
+                (height + 3) / 4
+            );
+
+        rowPitch =
+            blocksWide
+            *
+            8;
+
+        slicePitch =
+            rowPitch
+            *
+            blocksHigh;
+    }
+    else if (
+        format == DXGI_FORMAT_BC2_UNORM
+        ||
+        format == DXGI_FORMAT_BC3_UNORM
+        ||
+        format == DXGI_FORMAT_BC5_UNORM
+        ||
+        format == DXGI_FORMAT_BC5_SNORM
+        )
+    {
+        UINT64 blocksWide =
+            max<UINT64>(
+                1,
+                (width + 3) / 4
+            );
+
+        UINT64 blocksHigh =
+            max<UINT64>(
+                1,
+                (height + 3) / 4
+            );
+
+        rowPitch =
+            blocksWide
+            *
+            16;
+
+        slicePitch =
+            rowPitch
+            *
+            blocksHigh;
+    }
+    else if (
+        format == DXGI_FORMAT_R8G8B8A8_UNORM
+        ||
+        format == DXGI_FORMAT_B8G8R8A8_UNORM
+        )
+    {
+        rowPitch =
+            width
+            *
+            4;
+
+        slicePitch =
+            rowPitch
+            *
+            height;
+    }
+    else
+    {
+        M_ASSERT(
+            false,
+            "Unsupported DDS texture format."
+        );
     }
 
-    textureData.RowPitch =
-        static_cast<LONG_PTR>(
-            static_cast<UINT64>(
-                blocksPerRow
-                )
-            *
-            static_cast<UINT64>(
-                blockSize
-                )
-            );
-
-    UINT blocksHigh =
-        max(
-            1u,
-            (
-                m_ddsLoader
-                ->GetHeader()
-                ->height + 3
-                ) / 4
+    vector<D3D12_SUBRESOURCE_DATA>
+        textureData(
+            m_arraySize
         );
 
-    textureData.SlicePitch =
-                textureData.RowPitch
-            *
-            static_cast<UINT64>(
-                blocksHigh
-                )
-            );
+    for (
+        UINT i = 0;
+        i < m_arraySize;
+        ++i
+        )
+    {
+        textureData[i].RowPitch =
+            static_cast<LONG_PTR>(
+                rowPitch
+                );
+
+        textureData[i].SlicePitch =
+            static_cast<LONG_PTR>(
+                slicePitch
+                );
+
+        textureData[i].pData =
+            m_ddsLoader
+            ->GetData()
+            +
+            (
+                i
+                *
+                slicePitch
+                );
+    }
 
     auto c =
-        r->GetCommands();
+        r
+        ->GetCommands();
 
     c->Reset();
 
     UpdateSubresources(
-        c->GetCommandList()
+        c
+        ->GetCommandList()
         .Get(),
         m_texture.Get(),
         textureUploadHeap.Get(),
         0,
         0,
-        1,
-        &textureData
+        m_arraySize,
+        textureData.data()
     );
 
     c->AddBarrier(

@@ -4,19 +4,24 @@ void OBJLoader::ReadFile(
     const string& _filename
 )
 {
-    FILE* file = nullptr;
+    FILE* file =
+        nullptr;
 
     M_ASSERT(
         fopen_s(
             &file,
             _filename.c_str(),
             "rb"
-        ) == 0,
+        )
+        ==
+        0,
         "Failed to open file."
     );
 
     M_ASSERT(
-        file != nullptr,
+        file
+        !=
+        nullptr,
         "Failed to open file."
     );
 
@@ -25,15 +30,21 @@ void OBJLoader::ReadFile(
             file,
             0,
             SEEK_END
-        ) == 0,
+        )
+        ==
+        0,
         "Failed to seek to end of file."
     );
 
     size_t size =
-        ftell(file);
+        ftell(
+            file
+        );
 
     M_ASSERT(
-        size >= 0,
+        size
+        >=
+        0,
         "Failed to tell file size."
     );
 
@@ -42,7 +53,9 @@ void OBJLoader::ReadFile(
             file,
             0,
             SEEK_SET
-        ) == 0,
+        )
+        ==
+        0,
         "Failed to seek to beginning of file."
     );
 
@@ -66,7 +79,8 @@ void OBJLoader::ReadFile(
             );
 
         M_ASSERT(
-            bytesRead ==
+            bytesRead
+            ==
             m_fileBuffer.size(),
             "Failed to read entire obj file."
         );
@@ -91,13 +105,16 @@ void OBJLoader::ReadFile(
             );
 
         M_ASSERT(
-            bytesRead ==
+            bytesRead
+            ==
             m_mtlFileBuffer.size(),
             "Failed to read entire material file."
         );
     }
 
-    fclose(file);
+    fclose(
+        file
+    );
 }
 
 vector<string> OBJLoader::SplitString(
@@ -105,10 +122,14 @@ vector<string> OBJLoader::SplitString(
     char _delimiter
 )
 {
-    vector<string> result;
+    vector<string>
+        result;
 
-    size_t start = 0;
-    size_t end = 0;
+    size_t start =
+        0;
+
+    size_t end =
+        0;
 
     while (
         (
@@ -125,12 +146,16 @@ vector<string> OBJLoader::SplitString(
         result.push_back(
             _str.substr(
                 start,
-                end - start
+                end
+                -
+                start
             )
         );
 
         start =
-            end + 1;
+            end
+            +
+            1;
     }
 
     result.push_back(
@@ -139,12 +164,15 @@ vector<string> OBJLoader::SplitString(
         )
     );
 
-    return result;
+    return
+        result;
 }
 
 void OBJLoader::ProcessOBJ()
 {
-    size_t start = 0;
+    size_t start =
+        0;
+
     size_t size =
         m_fileBuffer.size();
 
@@ -155,19 +183,30 @@ void OBJLoader::ProcessOBJ()
         )
     {
         if (
-            m_fileBuffer[i] == '\n'
+            m_fileBuffer[i]
+            ==
+            '\n'
             ||
-            m_fileBuffer[i] == '\r'
+            m_fileBuffer[i]
+            ==
+            '\r'
             )
         {
-            size_t lineEnd = i;
+            size_t lineEnd =
+                i;
 
             if (
-                m_fileBuffer[i] == '\r'
+                m_fileBuffer[i]
+                ==
+                '\r'
                 &&
-                i + 1 < size
+                i + 1
+                <
+                size
                 &&
-                m_fileBuffer[i + 1] == '\n'
+                m_fileBuffer[i + 1]
+                ==
+                '\n'
                 )
             {
                 ++i;
@@ -182,7 +221,9 @@ void OBJLoader::ProcessOBJ()
                 lineEnd
             );
 
-            if (!line.empty())
+            if (
+                !line.empty()
+                )
             {
                 if (
                     line.starts_with(
@@ -196,6 +237,8 @@ void OBJLoader::ProcessOBJ()
                     );
 
                     while (
+                        !line.empty()
+                        &&
                         line.front()
                         ==
                         ' '
@@ -215,9 +258,15 @@ void OBJLoader::ProcessOBJ()
 
                     m_positions.push_back(
                         {
-                            stof(tokens[0]),
-                            stof(tokens[1]),
-                            stof(tokens[2])
+                            stof(
+                                tokens[0]
+                            ),
+                            stof(
+                                tokens[1]
+                            ),
+                            stof(
+                                tokens[2]
+                            )
                         }
                     );
                 }
@@ -233,6 +282,8 @@ void OBJLoader::ProcessOBJ()
                     );
 
                     while (
+                        !line.empty()
+                        &&
                         line.front()
                         ==
                         ' '
@@ -252,9 +303,15 @@ void OBJLoader::ProcessOBJ()
 
                     m_normals.push_back(
                         {
-                            stof(tokens[0]),
-                            stof(tokens[1]),
-                            stof(tokens[2])
+                            stof(
+                                tokens[0]
+                            ),
+                            stof(
+                                tokens[1]
+                            ),
+                            stof(
+                                tokens[2]
+                            )
                         }
                     );
                 }
@@ -270,6 +327,8 @@ void OBJLoader::ProcessOBJ()
                     );
 
                     while (
+                        !line.empty()
+                        &&
                         line.front()
                         ==
                         ' '
@@ -287,7 +346,8 @@ void OBJLoader::ProcessOBJ()
                             ' '
                         );
 
-                    float w = 0.0f;
+                    float w =
+                        0.0f;
 
                     if (
                         tokens.size()
@@ -303,10 +363,14 @@ void OBJLoader::ProcessOBJ()
 
                     m_texcoords.push_back(
                         {
-                            stof(tokens[0]),
+                            stof(
+                                tokens[0]
+                            ),
                             -1.0f
                             *
-                            stof(tokens[1]),
+                            stof(
+                                tokens[1]
+                            ),
                             w
                         }
                     );
@@ -323,6 +387,8 @@ void OBJLoader::ProcessOBJ()
                     );
 
                     while (
+                        !line.empty()
+                        &&
                         line.front()
                         ==
                         ' '
@@ -363,50 +429,92 @@ void OBJLoader::ProcessOBJ()
                                 '/'
                             );
 
-                        Vertex v =
+                        Vertex v;
+
+                        if (
+                            m_texcoords.size()
+        >
+                            0
+                            &&
+                            m_normals.size()
+                            >
+                            0
+                            )
                         {
-                            m_positions[
-                                stoi(
-                                    indices[0]
-                                )
-                                -
-                                1
-                            ],
+                            v =
+                            {
+                                m_positions[
+                                    stoi(
+                                        indices[0]
+                                    )
+                                    -
+                                    1
+                                ],
 
-                            m_texcoords[
-                                stoi(
-                                    indices[1]
-                                )
-                                -
-                                1
-                            ],
+                                m_texcoords[
+                                    stoi(
+                                        indices[1]
+                                    )
+                                    -
+                                    1
+                                ],
 
-                            m_normals[
-                                stoi(
-                                    indices[2]
-                                )
-                                -
-                                1
-                            ]
-                        };
+                                m_normals[
+                                    stoi(
+                                        indices[2]
+                                    )
+                                    -
+                                    1
+                                ]
+                            };
+                        }
+                        else
+                        {
+                            v =
+                            {
+                                m_positions[
+                                    stoi(
+                                        indices[0]
+                                    )
+                                    -
+                                    1
+                                ],
+                                {
+                                    0,
+                                    0,
+                                    0
+                                },
+                                {
+                                    0,
+                                    0,
+                                    0
+                                }
+                            };
+                        }
 
-                        faceVertices
-                            .push_back(
-                                v
-                            );
+                        faceVertices.push_back(
+                            v
+                        );
                     }
 
-                    m_vertices.push_back(
-                        faceVertices[0]
-                    );
+                    if (
+                        faceVertices.size()
+                        >=
+                        3
+                        )
+                    {
+                        m_vertices.push_back(
+                            faceVertices[0]
+                        );
 
-                    m_vertices.push_back(
-                        faceVertices[1]
-                    );
+                        m_vertices.push_back(
+                            faceVertices[1]
+                        );
 
-                    m_vertices.push_back(
-                        faceVertices[2]
-                    );
+                        m_vertices.push_back(
+                            faceVertices[2]
+                        );
+                    }
                 }
                 else if (
                     line.starts_with(
@@ -436,22 +544,10 @@ void OBJLoader::ProcessOBJ()
             }
 
             start =
-                i + 1;
+                i
+                +
+                1;
         }
-    }
-
-    if (
-        start
-        <
-        size
-        )
-    {
-        string line(
-            m_fileBuffer.begin()
-            +
-            start,
-            m_fileBuffer.end()
-        );
     }
 
     m_positions.clear();
@@ -461,7 +557,8 @@ void OBJLoader::ProcessOBJ()
 
 void OBJLoader::ProcessMaterials()
 {
-    size_t start = 0;
+    size_t start =
+        0;
 
     size_t size =
         m_mtlFileBuffer.size();
@@ -473,20 +570,30 @@ void OBJLoader::ProcessMaterials()
         )
     {
         if (
-            m_mtlFileBuffer[i] == '\n'
+            m_mtlFileBuffer[i]
+            ==
+            '\n'
             ||
-            m_mtlFileBuffer[i] == '\r'
+            m_mtlFileBuffer[i]
+            ==
+            '\r'
             )
         {
             size_t lineEnd =
                 i;
 
             if (
-                m_mtlFileBuffer[i] == '\r'
+                m_mtlFileBuffer[i]
+                ==
+                '\r'
                 &&
-                i + 1 < size
+                i + 1
+                <
+                size
                 &&
-                m_mtlFileBuffer[i + 1] == '\n'
+                m_mtlFileBuffer[i + 1]
+                ==
+                '\n'
                 )
             {
                 ++i;
@@ -505,9 +612,13 @@ void OBJLoader::ProcessMaterials()
                 !line.empty()
                 &&
                 (
-                    line[0] == ' '
+                    line[0]
+                    ==
+                    ' '
                     ||
-                    line[0] == '\t'
+                    line[0]
+                    ==
+                    '\t'
                     )
                 )
             {
@@ -517,7 +628,9 @@ void OBJLoader::ProcessMaterials()
                 );
             }
 
-            if (!line.empty())
+            if (
+                !line.empty()
+                )
             {
                 TryExtractMap(
                     line,
@@ -545,7 +658,9 @@ void OBJLoader::ProcessMaterials()
             }
 
             start =
-                i + 1;
+                i
+                +
+                1;
         }
     }
 }

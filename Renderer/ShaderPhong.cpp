@@ -44,11 +44,13 @@ void ShaderPhong::CreateConstantBuffer(
 }
 
 void ShaderPhong::SetPipelineState(
-    IRenderable* _renderable
+    IRenderable* _renderable,
+    PipelineStateDefs _def
 )
 {
     Shader::SetPipelineState(
-        _renderable
+        _renderable,
+        EN_PSD_CULL_FRONT
     );
 
     auto cbData =
@@ -191,8 +193,8 @@ void ShaderPhong::SetPipelineState(
             FXMVECTOR
             {
                 1.0f,
-                0.09f,
-                0.32f,
+                0.02f,
+                0.005f,
                 0.0f
             }
         );

@@ -164,7 +164,9 @@
     <ClInclude Include="Shader.h" />
     <ClInclude Include="ShaderColor.h" />
     <ClInclude Include="ShaderPhong.h" />
+    <ClInclude Include="ShaderSkybox.h" />
     <ClInclude Include="Singleton.h" />
+    <ClInclude Include="Skybox.h" />
     <ClInclude Include="StandardIncludes.h" />
     <ClInclude Include="Texture.h" />
     <ClInclude Include="ToolsController.h" />
@@ -185,6 +187,8 @@
     <ClCompile Include="Shader.cpp" />
     <ClCompile Include="ShaderColor.cpp" />
     <ClCompile Include="ShaderPhong.cpp" />
+    <ClCompile Include="ShaderSkybox.cpp" />
+    <ClCompile Include="Skybox.cpp" />
     <ClCompile Include="Texture.cpp" />
     <ClCompile Include="ToolsController.cpp" />
     <ClCompile Include="Unit.cpp" />
@@ -207,6 +211,12 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Color.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <FileType>Document</FileType>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Skybox.hlsl">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <FileType>Document</FileType>
     </None>

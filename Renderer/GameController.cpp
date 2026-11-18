@@ -4,6 +4,7 @@
 #include "Unit.h"
 #include "ShaderPhong.h"
 #include "ShaderColor.h"
+#include "ShaderSkybox.h"
 
 GameController::GameController()
 {
@@ -11,9 +12,6 @@ GameController::GameController()
         nullptr;
 
     m_renderer =
-        nullptr;
-
-    m_camera =
         nullptr;
 
     m_toolsC =
@@ -39,7 +37,8 @@ void GameController::Initialize(
     );
 
     m_renderer =
-        &Renderer::GetInstance();
+        &Renderer
+        ::GetInstance();
 
     m_renderer
         ->ConfigurePipeline(
@@ -66,13 +65,14 @@ void GameController::Initialize(
             ::GetFrameCount()
         );
 
-    m_camera =
+    Camera::SetCurrent(
         new Camera(
             m_windowC
             ->GetWindowWidth(),
             m_windowC
             ->GetWindowHeight()
-        );
+        )
+    );
 
     m_toolsC =
         &ToolsController
@@ -81,7 +81,9 @@ void GameController::Initialize(
     m_toolsC
         ->LoadToolsLibrary();
 
-    srand(0);
+    srand(
+        0
+    );
 }
 
 float GameController::RndF(
@@ -89,7 +91,8 @@ float GameController::RndF(
     float _max
 )
 {
-    static std::random_device rd;
+    static std::random_device
+        rd;
 
     static std::mt19937
         engine(
@@ -118,6 +121,32 @@ void GameController::Run()
 
     vector<IRenderable*>
         units;
+
+    ShaderSkybox shaderSkybox =
+        ShaderSkybox();
+
+    shaderSkybox
+        .Initialize();
+
+    Unit* skybox =
+        new Unit();
+
+    skybox->Initialize(
+        "Assets\\Models\\Skybox.obj",
+        &shaderSkybox
+    );
+
+    skybox->SetPosition(
+        XMFLOAT3(
+            0.0f,
+            0.0f,
+            0.0f
+        )
+    );
+
+    units.push_back(
+        skybox
+    );
 
     ShaderColor shaderColor =
         ShaderColor();
@@ -171,7 +200,7 @@ void GameController::Run()
         XMFLOAT3(
             0.0f,
             0.0f,
-            0.0f
+            0.35f
         )
     );
 
@@ -199,7 +228,7 @@ void GameController::Run()
         XMFLOAT3(
             0.0f,
             0.0f,
-            0.0f
+            1.0f
         )
     );
 
@@ -223,13 +252,51 @@ void GameController::Run()
         unit
     );
 
+    unit =
+        new Unit();
+
+    unit->Initialize(
+        "Assets\\Models\\Window.obj",
+        &shaderPhong
+    );
+
+    unit->SetPosition(
+        XMFLOAT3(
+            0.0f,
+            0.5f,
+            -0.1f
+        )
+    );
+
+    unit->SetRotation(
+        XMFLOAT3(
+            0.0f,
+            135.0f,
+            0.0f
+        )
+    );
+
+    unit->SetScale(
+        XMFLOAT3(
+            0.125f,
+            0.125f,
+            0.125f
+        )
+    );
+
+    units.push_back(
+        unit
+    );
+
     MSG msg =
     {};
 
     bool running =
         true;
 
-    while (running)
+    while (
+        running
+        )
     {
         while (
             PeekMessage(
@@ -260,28 +327,36 @@ void GameController::Run()
             );
         }
 
-        if (!running)
+        if (
+            !running
+            )
         {
             break;
         }
 
         m_renderer
             ->GetBGColor()[0] =
-            (float)
-            m_toolsC
-            ->GetRedData();
+            static_cast<float>(
+                m_toolsC
+                ->GetRedData()
+                );
 
         m_renderer
             ->GetBGColor()[1] =
-            (float)
-            m_toolsC
-            ->GetGreenData();
+            static_cast<float>(
+                m_toolsC
+                ->GetGreenData()
+                );
 
         m_renderer
             ->GetBGColor()[2] =
-            (float)
-            m_toolsC
-            ->GetBlueData();
+            static_cast<float>(
+                m_toolsC
+                ->GetBlueData()
+                );
+
+        shaderSkybox
+            .ResetCurrentObjectIndex();
 
         shaderColor
             .ResetCurrentObjectIndex();
@@ -289,13 +364,20 @@ void GameController::Run()
         shaderPhong
             .ResetCurrentObjectIndex();
 
+        Camera
+            ::Current()
+            ->Rotate();
+
         m_renderer->Render(
             units,
-            m_camera
+            Camera
+            ::Current()
             ->GetViewProjection()
         );
 
-        if (firstFrame)
+        if (
+            firstFrame
+            )
         {
             HWND hwnd =
                 m_windowC
@@ -342,4 +424,10 @@ void GameController::Run()
     }
 
     units.clear();
+
+    delete Camera::Current();
+
+    Camera::SetCurrent(
+        nullptr
+    );
 }

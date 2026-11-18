@@ -2,6 +2,16 @@
 
 #include "StandardIncludes.h"
 
+typedef struct
+{
+    DXGI_FORMAT dxgiFormat;
+    uint32_t resourceDimension;
+    uint32_t miscFlag;
+    uint32_t arraySize;
+    uint32_t miscFlags2;
+}
+DDS_HEADER_DXT10;
+
 struct DDS_PIXELFORMAT
 {
     UINT size;

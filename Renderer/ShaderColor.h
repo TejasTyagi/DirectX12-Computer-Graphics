@@ -15,7 +15,7 @@ public:
     };
 
     virtual void
-        SetPipelineState(IRenderable* _renderable)
+        SetPipelineState(IRenderable* _renderable, PipelineStateDefs _def = EN_PSD_DEFAULT)
         override;
 
 protected:
@@ -27,5 +27,5 @@ protected:
         CreateConstantBuffer(
             UINT64 _bufferSize
         )
-        override;
+        override;   
 };

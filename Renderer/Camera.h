@@ -5,19 +5,76 @@
 class Camera
 {
 public:
-    // Constructors / Destructors
     Camera();
-    Camera(int _width, int _height);
+    Camera(
+        int _width,
+        int _height
+    );
+
     virtual ~Camera();
 
-    // Accessors
-    XMMATRIX GetViewProjection() const
+    static Camera* Current()
     {
-        return XMLoadFloat4x4(&m_view) *
-            XMLoadFloat4x4(&m_projection);
+        return s_current;
     }
 
+    static void SetCurrent(
+        Camera* _camera
+    )
+    {
+        s_current =
+            _camera;
+    }
+
+    XMMATRIX GetViewProjection() const
+    {
+        return
+            XMLoadFloat4x4(
+                &m_view
+            )
+            *
+            XMLoadFloat4x4(
+                &m_projection
+            );
+    }
+
+    XMMATRIX GetView() const
+    {
+        return
+            XMLoadFloat4x4(
+                &m_view
+            );
+    }
+
+    XMMATRIX GetProjection() const
+    {
+        return
+            XMLoadFloat4x4(
+                &m_projection
+            );
+    }
+
+    void Rotate();
+
 private:
-    XMFLOAT4X4 m_projection;
-    XMFLOAT4X4 m_view;
+    static Camera*
+        s_current;
+
+    XMFLOAT4X4
+        m_projection;
+
+    XMFLOAT4X4
+        m_view;
+
+    XMFLOAT3
+        m_position;
+
+    XMFLOAT3
+        m_lookAt;
+
+    XMFLOAT3
+        m_rotation;
+
+    float
+        m_angle;
 };

@@ -1,6 +1,8 @@
 #include "Mesh.h"
 #include "Renderer.h"
+#include "Skybox.h"
 #include "ShaderPhong.h"
+#include "ShaderSkybox.h"
 #include "VertexStructs.h"
 #include "OBJLoader.h"
 
@@ -89,8 +91,26 @@ void Mesh::CreateVertexBuffer(
         ""
         )
     {
-        Texture* t0 =
-            new Texture();
+        Texture* t0;
+
+        if (
+            dynamic_cast<
+            ShaderSkybox*
+            >(
+                GetShader()
+                )
+            !=
+            nullptr
+            )
+        {
+            t0 =
+                new Skybox();
+        }
+        else
+        {
+            t0 =
+                new Texture();
+        }
 
         t0->Initialize(
             "Assets\\Textures\\"
@@ -236,7 +256,8 @@ void Mesh::CreateVertexBuffer(
         );
 
     auto device =
-        Renderer::GetInstance()
+        Renderer
+        ::GetInstance()
         .GetDevice()
         .Get();
 
@@ -257,12 +278,14 @@ void Mesh::CreateVertexBuffer(
         "Failed to create commit resource."
     );
 
-    UINT8* pVertexDataBegin;
+    UINT8*
+        pVertexDataBegin;
 
-    CD3DX12_RANGE readRange(
-        0,
-        0
-    );
+    CD3DX12_RANGE
+        readRange(
+            0,
+            0
+        );
 
     M_ASSERT(
         SUCCEEDED(
@@ -309,10 +332,12 @@ void Mesh::Render(
 )
 {
     auto r =
-        &Renderer::GetInstance();
+        &Renderer
+        ::GetInstance();
 
     auto c =
-        r->GetCommands()
+        r
+        ->GetCommands()
         ->GetCommandList()
         .Get();
 

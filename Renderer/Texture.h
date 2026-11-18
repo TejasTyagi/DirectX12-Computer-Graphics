@@ -21,15 +21,20 @@ public:
         Shader* _shader
     );
 
+protected:
+    virtual void CreateTexture(
+        UINT16 _arraySize = 1
+    );
+
+    virtual void CreateShaderResourceView(
+        Shader* _shader,
+        D3D12_SRV_DIMENSION _dimension =
+        D3D12_SRV_DIMENSION_TEXTURE2D
+    );
+
 private:
     void LoadTextureFromFile(
         wstring _filename
-    );
-
-    void CreateTexture();
-
-    void CreateShaderResourceView(
-        Shader* _shader
     );
 
     void UploadTexture();
@@ -39,5 +44,7 @@ private:
     ComPtr<ID3D12Resource>
         m_texture;
 
-	int m_index;
+    int m_index;
+
+    UINT16 m_arraySize;
 };

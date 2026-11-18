@@ -44,11 +44,13 @@ void ShaderColor::CreateConstantBuffer(
 }
 
 void ShaderColor::SetPipelineState(
-    IRenderable* _renderable
+    IRenderable* _renderable,
+    PipelineStateDefs _def
 )
 {
     Shader::SetPipelineState(
-        _renderable
+        _renderable,
+        EN_PSD_WIREFRAME
     );
 
     auto cbData =
@@ -58,7 +60,8 @@ void ShaderColor::SetPipelineState(
 
     XMStoreFloat4(
         &cbData->Color,
-        FXMVECTOR{
+        FXMVECTOR
+        {
             1.0f,
             1.0f,
             1.0f,
