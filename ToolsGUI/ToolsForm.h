@@ -101,7 +101,7 @@ namespace ToolsGUI {
 			this->FormBorderStyle = System::Windows::Forms::FormBorderStyle::FixedToolWindow;
 			this->Name = L"ToolsForm";
 			this->Text = L"ToolsForm";
-			this->TopMost = true;
+			this->TopMost = false;
 			this->Load += gcnew System::EventHandler(this, &ToolsForm::ToolsForm_Load);
 			this->ResumeLayout(false);
 			this->PerformLayout();

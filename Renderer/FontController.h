@@ -2,6 +2,14 @@
 
 #include "StandardIncludes.h"
 
+struct BufferedText
+{
+    wstring text;
+    wstring font;
+    D2D1_RECT_F destination;
+    D2D1::ColorF::Enum color;
+};
+
 class FontController :
     public Singleton<FontController>
 {
@@ -19,9 +27,13 @@ public:
     );
 
     void Write(
+        wstring _text,
         wstring _font,
         D2D1_RECT_F _destination,
-        D2D1::ColorF::Enum _color,
+        D2D1::ColorF::Enum _color
+    );
+
+    void WriteBuffered(
         UINT _frameIndex
     );
 
@@ -94,4 +106,6 @@ private:
         ComPtr<ID2D1SolidColorBrush>
     >
         m_brushes;
+
+    vector<BufferedText> m_bufferedText;
 };

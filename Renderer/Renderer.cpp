@@ -8,15 +8,12 @@ Renderer::Renderer()
     m_device = nullptr;
     m_swapChain = nullptr;
     m_rtvHeap = nullptr;
+    m_dsvHeap = nullptr;
+    m_depthBuffer = nullptr;
 
-    for (
-        int count = 0;
-        count < m_frameCount;
-        count++
-        )
+    for (int count = 0; count < m_frameCount; count++)
     {
-        m_renderTargets[count] =
-            nullptr;
+        m_renderTargets[count] = nullptr;
     }
 
     m_fence = nullptr;
@@ -59,9 +56,7 @@ void Renderer::ConfigurePipeline(
         SUCCEEDED(
             CreateDXGIFactory2(
                 dxgiFactoryFlags,
-                IID_PPV_ARGS(
-                    &m_factory
-                )
+                IID_PPV_ARGS(&m_factory)
             )
         ),
         "Create DXGI factory failed"
@@ -103,8 +98,7 @@ void Renderer::ConfigurePipeline(
         DXGI_MWA_NO_ALT_ENTER
     );
 
-    m_initialized =
-        true;
+    m_initialized = true;
 }
 
 void Renderer::CreateViewport(
@@ -116,49 +110,36 @@ void Renderer::CreateViewport(
         CD3DX12_VIEWPORT(
             0.0f,
             0.0f,
-            static_cast<float>(
-                _wWidth
-                ),
-            static_cast<float>(
-                _wHeight
-                )
+            static_cast<float>(_wWidth),
+            static_cast<float>(_wHeight)
         );
 
     m_scissorRect =
         CD3DX12_RECT(
             0,
             0,
-            static_cast<LONG>(
-                _wWidth
-                ),
-            static_cast<LONG>(
-                _wHeight
-                )
+            static_cast<LONG>(_wWidth),
+            static_cast<LONG>(_wHeight)
         );
 }
 
 UINT Renderer::EnableDebugLayer()
 {
-    UINT dxgiFactoryFlags =
-        0;
+    UINT dxgiFactoryFlags = 0;
 
 #if defined(_DEBUG)
 
-    ComPtr<ID3D12Debug>
-        debugController;
+    ComPtr<ID3D12Debug> debugController;
 
     if (
         SUCCEEDED(
             D3D12GetDebugInterface(
-                IID_PPV_ARGS(
-                    &debugController
-                )
+                IID_PPV_ARGS(&debugController)
             )
         )
         )
     {
-        debugController
-            ->EnableDebugLayer();
+        debugController->EnableDebugLayer();
 
         dxgiFactoryFlags |=
             DXGI_CREATE_FACTORY_DEBUG;
@@ -175,16 +156,12 @@ void Renderer::CreateDevice(
 {
     if (_userWarpDevice)
     {
-        ComPtr<IDXGIAdapter>
-            warpAdapter;
+        ComPtr<IDXGIAdapter> warpAdapter;
 
         M_ASSERT(
             SUCCEEDED(
-                m_factory
-                ->EnumWarpAdapter(
-                    IID_PPV_ARGS(
-                        &warpAdapter
-                    )
+                m_factory->EnumWarpAdapter(
+                    IID_PPV_ARGS(&warpAdapter)
                 )
             ),
             "Enum warp adapter failed"
@@ -195,9 +172,7 @@ void Renderer::CreateDevice(
                 D3D12CreateDevice(
                     warpAdapter.Get(),
                     D3D_FEATURE_LEVEL_11_0,
-                    IID_PPV_ARGS(
-                        &m_device
-                    )
+                    IID_PPV_ARGS(&m_device)
                 )
             ),
             "Create warp device failed"
@@ -205,8 +180,7 @@ void Renderer::CreateDevice(
     }
     else
     {
-        ComPtr<IDXGIAdapter1>
-            hardwareAdapter;
+        ComPtr<IDXGIAdapter1> hardwareAdapter;
 
         GetHardwareAdapter(
             m_factory.Get(),
@@ -218,9 +192,7 @@ void Renderer::CreateDevice(
                 D3D12CreateDevice(
                     hardwareAdapter.Get(),
                     D3D_FEATURE_LEVEL_11_0,
-                    IID_PPV_ARGS(
-                        &m_device
-                    )
+                    IID_PPV_ARGS(&m_device)
                 )
             ),
             "Create hardware device failed"
@@ -235,22 +207,16 @@ void Renderer::GetHardwareAdapter(
     bool _reqHighPerfAdapter
 )
 {
-    *_adapter =
-        nullptr;
+    *_adapter = nullptr;
 
-    ComPtr<IDXGIAdapter1>
-        adapter;
+    ComPtr<IDXGIAdapter1> adapter;
 
-    ComPtr<IDXGIFactory6>
-        factory6;
+    ComPtr<IDXGIFactory6> factory6;
 
     if (
         SUCCEEDED(
-            _factory
-            ->QueryInterface(
-                IID_PPV_ARGS(
-                    &factory6
-                )
+            _factory->QueryInterface(
+                IID_PPV_ARGS(&factory6)
             )
         )
         )
@@ -258,7 +224,7 @@ void Renderer::GetHardwareAdapter(
         DXGI_GPU_PREFERENCE gpuPref =
             DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE;
 
-        if (_reqHighPerfAdapter)
+        if (!_reqHighPerfAdapter)
         {
             gpuPref =
                 DXGI_GPU_PREFERENCE_UNSPECIFIED;
@@ -266,31 +232,24 @@ void Renderer::GetHardwareAdapter(
 
         for (
             UINT adapterIndex = 0;
-
             SUCCEEDED(
-                factory6
-                ->EnumAdapterByGpuPreference(
+                factory6->EnumAdapterByGpuPreference(
                     adapterIndex,
                     gpuPref,
-                    IID_PPV_ARGS(
-                        &adapter
-                    )
+                    IID_PPV_ARGS(&adapter)
                 )
             );
-
-        ++adapterIndex
+            ++adapterIndex
             )
         {
-            DXGI_ADAPTER_DESC1
-                desc;
+            DXGI_ADAPTER_DESC1 desc;
 
             adapter->GetDesc1(
                 &desc
             );
 
             if (
-                desc.Flags
-                &
+                desc.Flags &
                 DXGI_ADAPTER_FLAG_SOFTWARE
                 )
             {
@@ -302,9 +261,7 @@ void Renderer::GetHardwareAdapter(
                     D3D12CreateDevice(
                         adapter.Get(),
                         D3D_FEATURE_LEVEL_11_0,
-                        _uuidof(
-                            ID3D12Device
-                        ),
+                        _uuidof(ID3D12Device),
                         nullptr
                     )
                 )
@@ -315,36 +272,27 @@ void Renderer::GetHardwareAdapter(
         }
     }
 
-    if (
-        adapter.Get()
-        ==
-        nullptr
-        )
+    if (adapter.Get() == nullptr)
     {
         for (
             UINT adapterIndex = 0;
-
             SUCCEEDED(
-                _factory
-                ->EnumAdapters1(
+                _factory->EnumAdapters1(
                     adapterIndex,
                     &adapter
                 )
             );
-
             ++adapterIndex
             )
         {
-            DXGI_ADAPTER_DESC1
-                desc;
+            DXGI_ADAPTER_DESC1 desc;
 
             adapter->GetDesc1(
                 &desc
             );
 
             if (
-                desc.Flags
-                &
+                desc.Flags &
                 DXGI_ADAPTER_FLAG_SOFTWARE
                 )
             {
@@ -356,9 +304,7 @@ void Renderer::GetHardwareAdapter(
                     D3D12CreateDevice(
                         adapter.Get(),
                         D3D_FEATURE_LEVEL_11_0,
-                        _uuidof(
-                            ID3D12Device
-                        ),
+                        _uuidof(ID3D12Device),
                         nullptr
                     )
                 )
@@ -379,12 +325,13 @@ void Renderer::CreateSwapChain(
     int _wHeight
 )
 {
-    DXGI_SWAP_CHAIN_DESC1
-        swapChainDesc =
-    {};
+    DXGI_SWAP_CHAIN_DESC1 swapChainDesc = {};
 
     swapChainDesc.BufferCount =
         m_frameCount;
+
+    swapChainDesc.Flags =
+        DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
 
     swapChainDesc.Width =
         _wWidth;
@@ -401,19 +348,14 @@ void Renderer::CreateSwapChain(
     swapChainDesc.SwapEffect =
         DXGI_SWAP_EFFECT_FLIP_DISCARD;
 
-    swapChainDesc.SampleDesc.Count =
-        1;
+    swapChainDesc.SampleDesc.Count = 1;
 
-    ComPtr<IDXGISwapChain1>
-        swapChain;
+    ComPtr<IDXGISwapChain1> swapChain;
 
     M_ASSERT(
         SUCCEEDED(
-            m_factory
-            ->CreateSwapChainForHwnd(
-                m_commands
-                ->GetCommandQueue()
-                .Get(),
+            m_factory->CreateSwapChainForHwnd(
+                m_commands->GetCommandQueue().Get(),
                 _hwnd,
                 &swapChainDesc,
                 nullptr,
@@ -421,28 +363,23 @@ void Renderer::CreateSwapChain(
                 &swapChain
             )
         ),
-        "Failed to create swap chain"
+        "Failed to create swap chain."
     );
 
     M_ASSERT(
         SUCCEEDED(
-            swapChain.As(
-                &m_swapChain
-            )
+            swapChain.As(&m_swapChain)
         ),
-        "Casting swapchain failed"
+        "Casting swap chain failed."
     );
 
     m_frameIndex =
-        m_swapChain
-        ->GetCurrentBackBufferIndex();
+        m_swapChain->GetCurrentBackBufferIndex();
 }
 
 void Renderer::CreateRenderTargetView()
 {
-    D3D12_DESCRIPTOR_HEAP_DESC
-        rtvHeapDesc =
-    {};
+    D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc = {};
 
     rtvHeapDesc.NumDescriptors =
         m_frameCount;
@@ -455,55 +392,40 @@ void Renderer::CreateRenderTargetView()
 
     M_ASSERT(
         SUCCEEDED(
-            m_device
-            ->CreateDescriptorHeap(
+            m_device->CreateDescriptorHeap(
                 &rtvHeapDesc,
-                IID_PPV_ARGS(
-                    &m_rtvHeap
-                )
+                IID_PPV_ARGS(&m_rtvHeap)
             )
         ),
         "Failed to create descriptor heap"
     );
 
     m_rtvDescriptorSize =
-        m_device
-        ->GetDescriptorHandleIncrementSize(
+        m_device->GetDescriptorHandleIncrementSize(
             D3D12_DESCRIPTOR_HEAP_TYPE_RTV
         );
 
-    CD3DX12_CPU_DESCRIPTOR_HANDLE
-        rtvHandle(
-            m_rtvHeap
-            ->GetCPUDescriptorHandleForHeapStart()
-        );
+    CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle(
+        m_rtvHeap->GetCPUDescriptorHandleForHeapStart()
+    );
 
-    for (
-        UINT n = 0;
-        n < m_frameCount;
-        n++
-        )
+    for (UINT n = 0; n < m_frameCount; n++)
     {
         M_ASSERT(
             SUCCEEDED(
-                m_swapChain
-                ->GetBuffer(
+                m_swapChain->GetBuffer(
                     n,
-                    IID_PPV_ARGS(
-                        &m_renderTargets[n]
-                    )
+                    IID_PPV_ARGS(&m_renderTargets[n])
                 )
             ),
             "Swapchain get back buffer failed."
         );
 
-        m_device
-            ->CreateRenderTargetView(
-                m_renderTargets[n]
-                .Get(),
-                nullptr,
-                rtvHandle
-            );
+        m_device->CreateRenderTargetView(
+            m_renderTargets[n].Get(),
+            nullptr,
+            rtvHandle
+        );
 
         rtvHandle.Offset(
             1,
@@ -512,24 +434,113 @@ void Renderer::CreateRenderTargetView()
     }
 }
 
+void Renderer::CreateDepthBufferView(
+    int _wWidth,
+    int _wHeight
+)
+{
+    D3D12_DESCRIPTOR_HEAP_DESC dsvHeapDesc = {};
+
+    dsvHeapDesc.NumDescriptors = 1;
+
+    dsvHeapDesc.Type =
+        D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+
+    dsvHeapDesc.Flags =
+        D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+
+    M_ASSERT(
+        SUCCEEDED(
+            m_device->CreateDescriptorHeap(
+                &dsvHeapDesc,
+                IID_PPV_ARGS(&m_dsvHeap)
+            )
+        ),
+        "Failed to create depth buffer descriptor heap."
+    );
+
+    D3D12_RESOURCE_DESC depthDesc = {};
+
+    depthDesc.Dimension =
+        D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+
+    depthDesc.Width =
+        _wWidth;
+
+    depthDesc.Height =
+        _wHeight;
+
+    depthDesc.DepthOrArraySize = 1;
+
+    depthDesc.MipLevels = 1;
+
+    depthDesc.Format =
+        DXGI_FORMAT_D32_FLOAT;
+
+    depthDesc.SampleDesc.Count = 1;
+
+    depthDesc.Layout =
+        D3D12_TEXTURE_LAYOUT_UNKNOWN;
+
+    depthDesc.Flags =
+        D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+
+    D3D12_CLEAR_VALUE depthClear = {};
+
+    depthClear.Format =
+        DXGI_FORMAT_D32_FLOAT;
+
+    depthClear.DepthStencil.Depth = 1.0f;
+
+    depthClear.DepthStencil.Stencil = 0;
+
+    CD3DX12_HEAP_PROPERTIES props(
+        D3D12_HEAP_TYPE_DEFAULT
+    );
+
+    M_ASSERT(
+        SUCCEEDED(
+            m_device->CreateCommittedResource(
+                &props,
+                D3D12_HEAP_FLAG_NONE,
+                &depthDesc,
+                D3D12_RESOURCE_STATE_DEPTH_WRITE,
+                &depthClear,
+                IID_PPV_ARGS(&m_depthBuffer)
+            )
+        ),
+        "Failed to create depth buffer committed resource."
+    );
+
+    D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc = {};
+
+    dsvDesc.Format =
+        DXGI_FORMAT_D32_FLOAT;
+
+    dsvDesc.ViewDimension =
+        D3D12_DSV_DIMENSION_TEXTURE2D;
+
+    m_device->CreateDepthStencilView(
+        m_depthBuffer.Get(),
+        &dsvDesc,
+        m_dsvHeap->GetCPUDescriptorHandleForHeapStart()
+    );
+}
+
 void Renderer::CreateFence()
 {
     M_ASSERT(
         SUCCEEDED(
-            m_device
-            ->CreateFence(
+            m_device->CreateFence(
                 0,
                 D3D12_FENCE_FLAG_NONE,
-                IID_PPV_ARGS(
-                    &m_fence
-                )
+                IID_PPV_ARGS(&m_fence)
             )
         ),
         "Failed to create fence."
     );
 
-    m_fenceValue =
-        1;
+    m_fenceValue = 1;
 
     m_fenceEvent =
         CreateEvent(
@@ -540,9 +551,7 @@ void Renderer::CreateFence()
         );
 
     M_ASSERT(
-        m_fenceEvent
-        !=
-        nullptr,
+        m_fenceEvent != nullptr,
         "Failed to create fence event."
     );
 }
@@ -560,29 +569,22 @@ void Renderer::Render(
     m_commands->Reset();
 
     m_commands->AddBarrier(
-        m_renderTargets[
-            m_frameIndex
-        ].Get(),
-                D3D12_RESOURCE_STATE_PRESENT,
-                D3D12_RESOURCE_STATE_RENDER_TARGET
-                );
+        m_renderTargets[m_frameIndex].Get(),
+        D3D12_RESOURCE_STATE_PRESENT,
+        D3D12_RESOURCE_STATE_RENDER_TARGET
+    );
 
-    CD3DX12_CPU_DESCRIPTOR_HANDLE
-        rtvHandle(
-            m_rtvHeap
-            ->GetCPUDescriptorHandleForHeapStart(),
-            m_frameIndex,
-            m_rtvDescriptorSize
-        );
+    CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle(
+        m_rtvHeap->GetCPUDescriptorHandleForHeapStart(),
+        m_frameIndex,
+        m_rtvDescriptorSize
+    );
 
     auto dsvHandle =
-        m_dsvHeap
-        ->GetCPUDescriptorHandleForHeapStart();
+        m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
 
     auto c =
-        m_commands
-        ->GetCommandList()
-        .Get();
+        m_commands->GetCommandList().Get();
 
     c->OMSetRenderTargets(
         1,
@@ -617,14 +619,10 @@ void Renderer::Render(
         nullptr
     );
 
-    for (
-        auto& renderable :
-        _renderables
-        )
+    for (auto& renderable : _renderables)
     {
         Shader* s =
-            renderable
-            ->GetShader();
+            renderable->GetShader();
 
         s->SetPipelineState(
             renderable
@@ -632,68 +630,31 @@ void Renderer::Render(
 
         s->BindObjectCB();
 
-        renderable
-            ->GetShader()
-            ->BindObjectCB();
+        renderable->Render(
+            _viewProj
+        );
 
-        renderable
-            ->Render(
-                _viewProj
-            );
-
-        renderable
-            ->GetShader()
-            ->IncrementCurrentObjectIndex();
+        s->IncrementCurrentObjectIndex();
     }
 
     m_commands->Close();
 
     m_commands->Execute();
 
-    m_commands
-        ->GetCommandList()
-        ->Reset(
-            m_commands
-            ->GetCommandAllocator()
-            .Get(),
-            nullptr
-        );
+    m_commands->GetCommandList()->Reset(
+        m_commands->GetCommandAllocator().Get(),
+        nullptr
+    );
 
-    //FontController
-    //    ::GetInstance()
-    //    .Write(
-    //        L"Segoe UI 32",
-    //        D2D1_RECT_F(
-    //            20,
-    //            20,
-    //            800,
-    //            60
-    //        ),
-    //        D2D1::ColorF::Yellow,
-    //        m_frameIndex
-    //    );
-
-    //FontController
-    //    ::GetInstance()
-    //    .Write(
-    //        L"Arial 20",
-    //        D2D1_RECT_F(
-    //            20,
-    //            80,
-    //            800,
-    //            120
-    //        ),
-    //        D2D1::ColorF::White,
-    //        m_frameIndex
-    //    );
+    FontController::GetInstance().WriteBuffered(
+        m_frameIndex
+    );
 
     m_commands->AddBarrier(
-        m_renderTargets[
-            m_frameIndex
-        ].Get(),
-                D3D12_RESOURCE_STATE_RENDER_TARGET,
-                D3D12_RESOURCE_STATE_PRESENT
-                );
+        m_renderTargets[m_frameIndex].Get(),
+        D3D12_RESOURCE_STATE_RENDER_TARGET,
+        D3D12_RESOURCE_STATE_PRESENT
+    );
 
     m_commands->Close();
 
@@ -701,13 +662,12 @@ void Renderer::Render(
 
     M_ASSERT(
         SUCCEEDED(
-            m_swapChain
-            ->Present(
-                1,
-                0
+            m_swapChain->Present(
+                0,
+                DXGI_PRESENT_ALLOW_TEARING
             )
         ),
-        "Failed to present swapchain."
+        "Failed to present swap chain."
     );
 
     WaitForPreviousFrame();
@@ -728,11 +688,9 @@ void Renderer::Destroy()
 
     delete m_commands;
 
-    m_commands =
-        nullptr;
+    m_commands = nullptr;
 
-    m_initialized =
-        false;
+    m_initialized = false;
 }
 
 void Renderer::WaitForPreviousFrame()
@@ -742,10 +700,7 @@ void Renderer::WaitForPreviousFrame()
 
     M_ASSERT(
         SUCCEEDED(
-            m_commands
-            ->GetCommandQueue()
-            .Get()
-            ->Signal(
+            m_commands->GetCommandQueue()->Signal(
                 m_fence.Get(),
                 fence
             )
@@ -755,17 +710,11 @@ void Renderer::WaitForPreviousFrame()
 
     m_fenceValue++;
 
-    if (
-        m_fence
-        ->GetCompletedValue()
-        <
-        fence
-        )
+    if (m_fence->GetCompletedValue() < fence)
     {
         M_ASSERT(
             SUCCEEDED(
-                m_fence
-                ->SetEventOnCompletion(
+                m_fence->SetEventOnCompletion(
                     fence,
                     m_fenceEvent
                 )
@@ -780,122 +729,5 @@ void Renderer::WaitForPreviousFrame()
     }
 
     m_frameIndex =
-        m_swapChain
-        ->GetCurrentBackBufferIndex();
-}
-
-void Renderer::CreateDepthBufferView(
-    int _wWidth,
-    int _wHeight
-)
-{
-    D3D12_DESCRIPTOR_HEAP_DESC
-        dsvHeapDesc =
-    {};
-
-    dsvHeapDesc.NumDescriptors =
-        1;
-
-    dsvHeapDesc.Type =
-        D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
-
-    dsvHeapDesc.Flags =
-        D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
-
-    M_ASSERT(
-        SUCCEEDED(
-            m_device
-            ->CreateDescriptorHeap(
-                &dsvHeapDesc,
-                IID_PPV_ARGS(
-                    &m_dsvHeap
-                )
-            )
-        ),
-        "Failed to create depth buffer descriptor heap."
-    );
-
-    D3D12_RESOURCE_DESC
-        depthDesc =
-    {};
-
-    depthDesc.Dimension =
-        D3D12_RESOURCE_DIMENSION_TEXTURE2D;
-
-    depthDesc.Width =
-        _wWidth;
-
-    depthDesc.Height =
-        _wHeight;
-
-    depthDesc.DepthOrArraySize =
-        1;
-
-    depthDesc.MipLevels =
-        1;
-
-    depthDesc.Format =
-        DXGI_FORMAT_D32_FLOAT;
-
-    depthDesc.SampleDesc.Count =
-        1;
-
-    depthDesc.Layout =
-        D3D12_TEXTURE_LAYOUT_UNKNOWN;
-
-    depthDesc.Flags =
-        D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
-
-    D3D12_CLEAR_VALUE
-        depthClear =
-    {};
-
-    depthClear.Format =
-        DXGI_FORMAT_D32_FLOAT;
-
-    depthClear.DepthStencil.Depth =
-        1.0f;
-
-    depthClear.DepthStencil.Stencil =
-        0;
-
-    CD3DX12_HEAP_PROPERTIES
-        props(
-            D3D12_HEAP_TYPE_DEFAULT
-        );
-
-    M_ASSERT(
-        SUCCEEDED(
-            m_device
-            ->CreateCommittedResource(
-                &props,
-                D3D12_HEAP_FLAG_NONE,
-                &depthDesc,
-                D3D12_RESOURCE_STATE_DEPTH_WRITE,
-                &depthClear,
-                IID_PPV_ARGS(
-                    &m_depthBuffer
-                )
-            )
-        ),
-        "Failed to create depth buffer committed resource."
-    );
-
-    D3D12_DEPTH_STENCIL_VIEW_DESC
-        dsvDesc =
-    {};
-
-    dsvDesc.Format =
-        DXGI_FORMAT_D32_FLOAT;
-
-    dsvDesc.ViewDimension =
-        D3D12_DSV_DIMENSION_TEXTURE2D;
-
-    m_device
-        ->CreateDepthStencilView(
-            m_depthBuffer.Get(),
-            &dsvDesc,
-            m_dsvHeap
-            ->GetCPUDescriptorHandleForHeapStart()
-        );
+        m_swapChain->GetCurrentBackBufferIndex();
 }

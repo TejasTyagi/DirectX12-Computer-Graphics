@@ -35,9 +35,8 @@ void WindowController::RegClass(HINSTANCE _hInstance)
     m_wClass.cbSize = sizeof(WNDCLASSEX);
 
     m_wClass.style =
-        WS_VISIBLE |
-        WS_CLIPCHILDREN |
-        WS_CLIPSIBLINGS;
+        CS_HREDRAW |
+        CS_VREDRAW;
 
     m_wClass.lpfnWndProc = WndProc;
 

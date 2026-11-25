@@ -2,20 +2,17 @@
 #include "Renderer.h"
 #include "ToolsController.h"
 #include "Unit.h"
-#include "ShaderPhong.h"
 #include "ShaderColor.h"
-#include "ShaderSkybox.h"
+#include "ShaderPhong.h"
+#include "Camera.h"
+#include "FontController.h"
+#include "Mesh.h"
 
 GameController::GameController()
 {
-    m_windowC =
-        nullptr;
-
-    m_renderer =
-        nullptr;
-
-    m_toolsC =
-        nullptr;
+    m_windowC = nullptr;
+    m_renderer = nullptr;
+    m_toolsC = nullptr;
 }
 
 GameController::~GameController()
@@ -27,8 +24,7 @@ void GameController::Initialize(
 )
 {
     m_windowC =
-        &WindowController
-        ::GetInstance();
+        &WindowController::GetInstance();
 
     m_windowC->Create(
         _hInstance,
@@ -37,53 +33,35 @@ void GameController::Initialize(
     );
 
     m_renderer =
-        &Renderer
-        ::GetInstance();
+        &Renderer::GetInstance();
 
-    m_renderer
-        ->ConfigurePipeline(
-            false,
-            m_windowC
-            ->GetHWND(),
-            m_windowC
-            ->GetWindowWidth(),
-            m_windowC
-            ->GetWindowHeight()
-        );
+    m_renderer->ConfigurePipeline(
+        false,
+        m_windowC->GetHWND(),
+        m_windowC->GetWindowWidth(),
+        m_windowC->GetWindowHeight()
+    );
 
-    FontController
-        ::GetInstance()
-        .Initialize(
-            m_renderer
-            ->GetDevice()
-            .Get(),
-            m_renderer
-            ->GetCommands(),
-            m_renderer
-            ->GetRenderTargets(),
-            Renderer
-            ::GetFrameCount()
-        );
+    FontController::GetInstance().Initialize(
+        m_renderer->GetDevice().Get(),
+        m_renderer->GetCommands(),
+        m_renderer->GetRenderTargets(),
+        Renderer::GetFrameCount()
+    );
 
     Camera::SetCurrent(
         new Camera(
-            m_windowC
-            ->GetWindowWidth(),
-            m_windowC
-            ->GetWindowHeight()
+            m_windowC->GetWindowWidth(),
+            m_windowC->GetWindowHeight()
         )
     );
 
     m_toolsC =
-        &ToolsController
-        ::GetInstance();
+        &ToolsController::GetInstance();
 
-    m_toolsC
-        ->LoadToolsLibrary();
+    m_toolsC->LoadToolsLibrary();
 
-    srand(
-        0
-    );
+    srand(0);
 }
 
 float GameController::RndF(
@@ -91,13 +69,11 @@ float GameController::RndF(
     float _max
 )
 {
-    static std::random_device
-        rd;
+    static std::random_device rd;
 
-    static std::mt19937
-        engine(
-            rd()
-        );
+    static std::mt19937 engine(
+        rd()
+    );
 
     std::uniform_real_distribution<float>
         distribution(
@@ -105,102 +81,79 @@ float GameController::RndF(
             _max
         );
 
-    return
-        distribution(
-            engine
-        );
+    return distribution(engine);
 }
 
-void GameController::Run()
+double GameController::GetTime()
 {
-    m_toolsC
-        ->ShowForm();
+    static LARGE_INTEGER frequency;
 
-    bool firstFrame =
-        true;
+    static BOOL initialized =
+        QueryPerformanceFrequency(
+            &frequency
+        );
 
-    vector<IRenderable*>
-        units;
+    LARGE_INTEGER currentTime;
 
-    ShaderSkybox shaderSkybox =
-        ShaderSkybox();
-
-    shaderSkybox
-        .Initialize();
-
-    Unit* skybox =
-        new Unit();
-
-    skybox->Initialize(
-        "Assets\\Models\\Skybox.obj",
-        &shaderSkybox
+    QueryPerformanceCounter(
+        &currentTime
     );
 
-    skybox->SetPosition(
-        XMFLOAT3(
-            0.0f,
-            0.0f,
-            0.0f
-        )
-    );
+    return
+        static_cast<double>(
+            currentTime.QuadPart
+            )
+        /
+        static_cast<double>(
+            frequency.QuadPart
+            );
+}
 
-    units.push_back(
-        skybox
-    );
-
-    ShaderColor shaderColor =
-        ShaderColor();
-
-    shaderColor
-        .Initialize();
-
+void GameController::SceneInitialize(
+    vector<IRenderable*>& _units,
+    ShaderColor& _shaderColor,
+    ShaderPhong& _shaderPhong
+)
+{
     Unit* light =
         new Unit();
 
     light->Initialize(
         "Assets\\Models\\Teapot.obj",
-        &shaderColor
+        &_shaderColor
     );
 
     light->SetPosition(
         XMFLOAT3(
+            0.0f,
             0.5f,
-            0.5f,
-            -2.0f
+            -2.5f
         )
     );
 
     light->SetScale(
         XMFLOAT3(
-            0.01f,
-            0.01f,
-            0.01f
+            0.005f,
+            0.005f,
+            0.005f
         )
     );
 
-    units.push_back(
-        light
-    );
-
-    ShaderPhong shaderPhong =
-        ShaderPhong();
-
-    shaderPhong
-        .Initialize();
+    _units.push_back(light);
 
     Unit* unit =
         new Unit();
 
     unit->Initialize(
         "Assets\\Models\\Teapot.obj",
-        &shaderPhong
+        &_shaderPhong
     );
 
     unit->SetPosition(
         XMFLOAT3(
-            0.0f,
-            0.0f,
-            0.35f
+            1.0f,
+            -0.25f,
+            -0.2f
         )
     );
 
@@ -212,91 +165,245 @@ void GameController::Run()
         )
     );
 
-    units.push_back(
-        unit
-    );
+    _units.push_back(unit);
+
+    vector<InstanceData> instances;
+
+    instances.reserve(2000);
+
+    for (
+        int count = 0;
+        count < 2000;
+        count++
+        )
+    {
+        InstanceData instanceData = {};
+
+        XMMATRIX worldMatrix =
+            XMMatrixScaling(
+                0.005f,
+                0.005f,
+                0.005f
+            )
+            *
+            XMMatrixTranslation(
+                RndF(-0.5f, 0.5f),
+                RndF(-0.5f, 0.5f),
+                RndF(-0.5f, 0.5f)
+            );
+
+        XMStoreFloat4x4(
+            &instanceData.world,
+            XMMatrixTranspose(
+                worldMatrix
+            )
+        );
+
+        XMVECTOR det;
+
+        XMMATRIX invWorld =
+            XMMatrixInverse(
+                &det,
+                worldMatrix
+            );
+
+        XMStoreFloat4x4(
+            &instanceData.invWorld,
+            XMMatrixTranspose(
+                invWorld
+            )
+        );
+
+        instances.push_back(
+            instanceData
+        );
+    }
 
     unit =
         new Unit();
 
     unit->Initialize(
-        "Assets\\Models\\Plane.obj",
-        &shaderPhong
+        "Assets\\Models\\Teapot.obj",
+        &_shaderPhong,
+        &instances
     );
 
     unit->SetPosition(
         XMFLOAT3(
             0.0f,
             0.0f,
+            0.0f
+        )
+    );
+
+    unit->SetScale(
+        XMFLOAT3(
+            1.0f,
+            1.0f,
             1.0f
         )
     );
 
-    unit->SetRotation(
+    _units.push_back(unit);
+}
+
+void GameController::HandleInput(
+    Unit* _unit
+)
+{
+    auto pos =
+        _unit->GetPosition();
+
+    auto rot =
+        _unit->GetRotation();
+
+    auto scl =
+        _unit->GetScale();
+
+    if (m_windowC->GetKeyStates()[VK_RIGHT])
+        pos.x += 0.01f;
+
+    if (m_windowC->GetKeyStates()[VK_LEFT])
+        pos.x -= 0.01f;
+
+    if (m_windowC->GetKeyStates()[VK_UP])
+        pos.z += 0.01f;
+
+    if (m_windowC->GetKeyStates()[VK_DOWN])
+        pos.z -= 0.01f;
+
+    if (m_windowC->GetKeyStates()['Q'])
+        rot.y += 0.1f;
+
+    if (m_windowC->GetKeyStates()['W'])
+        rot.y -= 0.1f;
+
+    if (m_windowC->GetKeyStates()['A'])
+        scl.x -= 0.001f;
+
+    if (m_windowC->GetKeyStates()['S'])
+        scl.x += 0.001f;
+
+    if (scl.x < 0.001f)
+        scl.x = 0.001f;
+
+    _unit->SetPosition(
         XMFLOAT3(
-            0.0f,
-            135.0f,
-            0.0f
+            pos.x,
+            pos.y,
+            pos.z
         )
     );
 
-    unit->SetScale(
+    _unit->SetRotation(
         XMFLOAT3(
-            0.3f,
-            0.3f,
-            0.3f
+            rot.x,
+            rot.y,
+            rot.z
         )
     );
 
-    units.push_back(
-        unit
-    );
-
-    unit =
-        new Unit();
-
-    unit->Initialize(
-        "Assets\\Models\\Window.obj",
-        &shaderPhong
-    );
-
-    unit->SetPosition(
+    _unit->SetScale(
         XMFLOAT3(
-            0.0f,
-            0.5f,
-            -0.1f
+            scl.x,
+            scl.y,
+            scl.z
         )
     );
+}
 
-    unit->SetRotation(
-        XMFLOAT3(
-            0.0f,
-            135.0f,
-            0.0f
-        )
+void GameController::UpdateBackground()
+{
+    m_renderer->GetBGColor()[0] =
+        static_cast<float>(
+            m_toolsC->GetRedData()
+            );
+
+    m_renderer->GetBGColor()[1] =
+        static_cast<float>(
+            m_toolsC->GetGreenData()
+            );
+
+    m_renderer->GetBGColor()[2] =
+        static_cast<float>(
+            m_toolsC->GetBlueData()
+            );
+}
+
+void GameController::FocusRenderer()
+{
+    HWND hwnd = m_windowC->GetHWND();
+
+    ShowWindow(hwnd, SW_RESTORE);
+
+    SetWindowPos(
+        hwnd,
+        HWND_NOTOPMOST,
+        0,
+        0,
+        0,
+        0,
+        SWP_NOMOVE |
+        SWP_NOSIZE |
+        SWP_SHOWWINDOW
     );
 
-    unit->SetScale(
-        XMFLOAT3(
-            0.125f,
-            0.125f,
-            0.125f
-        )
+    BringWindowToTop(hwnd);
+    SetForegroundWindow(hwnd);
+    SetActiveWindow(hwnd);
+    SetFocus(hwnd);
+}
+
+void GameController::CleanupScene(
+    vector<IRenderable*>& _units
+)
+{
+    for (auto unit : _units)
+    {
+        delete unit;
+    }
+
+    _units.clear();
+
+    delete Camera::Current();
+
+    Camera::SetCurrent(nullptr);
+}
+
+void GameController::Run()
+{
+    vector<IRenderable*> units;
+
+    ShaderColor shaderColor;
+    shaderColor.Initialize();
+
+    ShaderPhong shaderPhong;
+    shaderPhong.Initialize();
+
+    SceneInitialize(
+        units,
+        shaderColor,
+        shaderPhong
     );
 
-    units.push_back(
-        unit
-    );
+    m_toolsC->ShowForm();
 
-    MSG msg =
-    {};
+    FocusRenderer();
 
-    bool running =
-        true;
+    MSG msg = {};
 
-    while (
-        running
-        )
+    bool running = true;
+    bool firstFrame = true;
+
+    double lastTime =
+        GetTime();
+
+    int fps = 0;
+
+    wstring fpsS =
+        L"FPS: 0";
+
+    while (running)
     {
         while (
             PeekMessage(
@@ -308,126 +415,78 @@ void GameController::Run()
             )
             )
         {
-            if (
-                msg.message
-                ==
-                WM_QUIT
-                )
-            {
-                running =
-                    false;
-            }
+            if (msg.message == WM_QUIT)
+                running = false;
 
-            TranslateMessage(
-                &msg
-            );
+            TranslateMessage(&msg);
 
-            DispatchMessage(
-                &msg
-            );
+            DispatchMessage(&msg);
         }
 
-        if (
-            !running
-            )
-        {
+        if (!running)
             break;
+
+        double currentTime =
+            GetTime();
+
+        fps++;
+
+        double elapsed =
+            currentTime - lastTime;
+
+        if (elapsed >= 1.0)
+        {
+            fpsS =
+                L"FPS: " +
+                to_wstring(
+                    static_cast<int>(
+                        fps / elapsed
+                        )
+                );
+
+            fps = 0;
+
+            lastTime =
+                currentTime;
         }
 
-        m_renderer
-            ->GetBGColor()[0] =
-            static_cast<float>(
-                m_toolsC
-                ->GetRedData()
-                );
+        UpdateBackground();
 
-        m_renderer
-            ->GetBGColor()[1] =
-            static_cast<float>(
-                m_toolsC
-                ->GetGreenData()
-                );
+        HandleInput(
+            static_cast<Unit*>(
+                units[1]
+                )
+        );
 
-        m_renderer
-            ->GetBGColor()[2] =
-            static_cast<float>(
-                m_toolsC
-                ->GetBlueData()
-                );
+        FontController::GetInstance().Write(
+            fpsS,
+            L"Arial 20",
+            D2D1_RECT_F(
+                20,
+                80,
+                800,
+                120
+            ),
+            D2D1::ColorF::Yellow
+        );
 
-        shaderSkybox
-            .ResetCurrentObjectIndex();
+        shaderColor.ResetCurrentObjectIndex();
 
-        shaderColor
-            .ResetCurrentObjectIndex();
-
-        shaderPhong
-            .ResetCurrentObjectIndex();
-
-        Camera
-            ::Current()
-            ->Rotate();
+        shaderPhong.ResetCurrentObjectIndex();
 
         m_renderer->Render(
             units,
-            Camera
-            ::Current()
+            Camera::Current()
             ->GetViewProjection()
         );
 
-        if (
-            firstFrame
-            )
+        if (firstFrame)
         {
-            HWND hwnd =
-                m_windowC
-                ->GetHWND();
+            FocusRenderer();
 
-            ShowWindow(
-                hwnd,
-                SW_RESTORE
-            );
-
-            SetWindowPos(
-                hwnd,
-                HWND_TOP,
-                0,
-                0,
-                0,
-                0,
-                SWP_NOMOVE
-                |
-                SWP_NOSIZE
-                |
-                SWP_SHOWWINDOW
-            );
-
-            SetForegroundWindow(
-                hwnd
-            );
-
-            SetFocus(
-                hwnd
-            );
-
-            firstFrame =
-                false;
+            firstFrame = false;
         }
     }
 
-    for (
-        auto u :
-        units
-        )
-    {
-        delete u;
-    }
-
-    units.clear();
-
-    delete Camera::Current();
-
-    Camera::SetCurrent(
-        nullptr
-    );
-}
+    CleanupScene(units);
+}   

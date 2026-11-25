@@ -1,30 +1,26 @@
 #include "ShaderPhong.h"
 #include "Renderer.h"
+#include "Texture.h"
+#include "Camera.h"
 
 ShaderPhong::ShaderPhong()
 {
-    SetShaderFile(
-        L"Phong.hlsl"
-    );
+    SetShaderFile(L"Phong.hlsl");
 }
 
 void ShaderPhong::CreatePipelineState()
 {
-    VTX_PosNormTex* vtx =
-        new VTX_PosNormTex();
+    VTX_PosNormTexTanBit* vtx =
+        new VTX_PosNormTexTanBit();
 
-    SetVertexType(
-        vtx
-    );
+    SetVertexType(vtx);
 
     SetInputElementDescs(
         vtx->InputElementDescs
     );
 
     SetInputElemDescSize(
-        _countof(
-            vtx->InputElementDescs
-        )
+        _countof(vtx->InputElementDescs)
     );
 
     SetConstantBufferSize(
@@ -50,7 +46,7 @@ void ShaderPhong::SetPipelineState(
 {
     Shader::SetPipelineState(
         _renderable,
-        EN_PSD_CULL_FRONT
+        _def
     );
 
     auto cbData =
@@ -58,186 +54,123 @@ void ShaderPhong::SetPipelineState(
             ConstantBufferAddress()
             );
 
-    FXMVECTOR lightPos =
-        FXMVECTOR
-    {
-        0.0f,
-        0.5f,
-        -1.0f,
-        0.0f
-    };
+    XMVECTOR lightPos =
+        XMVectorSet(
+            0.0f,
+            0.5f,
+            -2.5f,
+            0.0f
+        );
 
-    XMStoreFloat4(
-        &cbData
-        ->material
-        .DiffuseColor,
-        FXMVECTOR
-        {
+    cbData->material.DiffuseColor =
+        XMFLOAT4(
             1.0f,
             1.0f,
             1.0f,
             1.0f
-        }
-    );
+        );
 
-    XMStoreFloat(
-        &cbData
-        ->material
-        .SpecularStrength,
-        FXMVECTOR
-        {
-            4.0f
-        }
-    );
+    cbData->material.SpecularStrength =
+        4.0f;
 
-    XMStoreFloat4(
-        &cbData
-        ->material
-        .SpecularColor,
-        FXMVECTOR
-        {
+    cbData->material.SpecularColor =
+        XMFLOAT4(
             1.0f,
-            0.0f,
-            0.0f,
+            1.0f,
+            1.0f,
             1.0f
-        }
-    );
+        );
 
-    cbData
-        ->material
-        .TexIndDiffuse =
-        _renderable
-        ->GetTexDiffuse()
-        ->GetIndex();
-
-    if (
-        _renderable
-        ->GetTexSpecular()
-        ==
-        nullptr
-        )
+    if (_renderable->GetTexDiffuse() == nullptr)
     {
-        cbData
-            ->material
-            .TexIndSpecular =
-            -1;
+        cbData->material.TexIndDiffuse = -1;
     }
     else
     {
-        cbData
-            ->material
-            .TexIndSpecular =
-            _renderable
-            ->GetTexSpecular()
-            ->GetIndex();
+        cbData->material.TexIndDiffuse =
+            _renderable->GetTexDiffuse()->GetIndex();
     }
 
-    for (
-        UINT count = 0;
-        count < 1;
-        count++
-        )
+    if (_renderable->GetTexSpecular() == nullptr)
     {
-        FXMVECTOR origin =
-            FXMVECTOR
-        {
-            -0.8f
-            +
-            (
-                0.5f
-                *
-                count
-            ),
-            0.0f,
-            0.0f,
-            0.0f
-        };
+        cbData->material.TexIndSpecular = -1;
+    }
+    else
+    {
+        cbData->material.TexIndSpecular =
+            _renderable->GetTexSpecular()->GetIndex();
+    }
 
-        XMStoreFloat4(
-            &cbData
-            ->lights[count]
-            .AmbientColor,
-            FXMVECTOR
-            {
-                0.1f,
-                0.1f,
-                0.1f,
+    if (_renderable->GetTexNormal() == nullptr)
+    {
+        cbData->material.TexIndNormal = -1;
+    }
+    else
+    {
+        cbData->material.TexIndNormal =
+            _renderable->GetTexNormal()->GetIndex();
+    }
+
+    for (UINT count = 0; count < 1; count++)
+    {
+        XMVECTOR origin =
+            XMVectorSet(
+                -0.8f + (0.5f * count),
+                0.0f,
+                0.0f,
+                0.0f
+            );
+
+        cbData->lights[count].AmbientColor =
+            XMFLOAT4(
+                0.2f,
+                0.2f,
+                0.2f,
                 1.0f
-            }
-        );
+            );
 
         XMStoreFloat3(
-            &cbData
-            ->lights[count]
-            .Position,
+            &cbData->lights[count].Position,
             lightPos
         );
 
-        XMStoreFloat4(
-            &cbData
-            ->lights[count]
-            .Color,
-            FXMVECTOR
-            {
+        cbData->lights[count].Color =
+            XMFLOAT4(
                 1.0f,
                 1.0f,
                 1.0f,
                 1.0f
-            }
-        );
+            );
 
-        XMStoreFloat3(
-            &cbData
-            ->lights[count]
-            .ConstLinQuad,
-            FXMVECTOR
-            {
+        cbData->lights[count].ConstLinQuad =
+            XMFLOAT3(
                 1.0f,
                 0.02f,
-                0.005f,
-                0.0f
-            }
-        );
+                0.005f
+            );
 
         XMStoreFloat3(
-            &cbData
-            ->lights[count]
-            .SpotDirection,
+            &cbData->lights[count].SpotDirection,
             XMVectorSubtract(
                 origin,
                 lightPos
             )
         );
 
-        XMStoreFloat2(
-            &cbData
-            ->lights[count]
-            .SpotConeFalloff,
-            FXMVECTOR
-            {
-                XMConvertToRadians(
-                    10.0f
-                ),
-                100.0f,
-                0.0f,
-                0.0f
-            }
-        );
+        cbData->lights[count].SpotConeFalloff =
+            XMFLOAT2(
+                XMConvertToRadians(10.0f),
+                100.0f
+            );
     }
 
-    cbData
-        ->LightCount =
-        1;
+    cbData->LightCount = 1;
+
+    cbData->InstancingEnabled =
+        _renderable->IsInstanced() ? 1 : 0;
 
     XMStoreFloat4(
-        &cbData
-        ->CameraPosition,
-        FXMVECTOR
-        {
-            0.0f,
-            1.0f,
-            -3.0f,
-            0.0f
-        }
+        &cbData->CameraPosition,
+        Camera::Current()->GetPosition()
     );
 }

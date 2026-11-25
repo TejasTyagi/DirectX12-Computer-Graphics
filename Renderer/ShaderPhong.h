@@ -4,8 +4,7 @@
 
 constexpr auto MAX_LIGHTS = 8;
 
-class ShaderPhong :
-    public Shader
+class ShaderPhong : public Shader
 {
 public:
     ShaderPhong();
@@ -16,7 +15,7 @@ public:
         float SpecularStrength;
         int32_t TexIndDiffuse;
         int32_t TexIndSpecular;
-        float pad0;
+        int32_t TexIndNormal;
         XMFLOAT4 SpecularColor;
     };
 
@@ -39,31 +38,28 @@ public:
         XMFLOAT2 pad3;
     };
 
-    struct CB_Phong :
-        ConstantBuffer
+    struct CB_Phong : ConstantBuffer
     {
         Material material;
 
         Light lights[MAX_LIGHTS];
 
         UINT LightCount;
-        XMFLOAT3 pad0;
+        UINT InstancingEnabled;
+        XMFLOAT2 pad0;
 
         XMFLOAT4 CameraPosition;
     };
 
-    virtual void
-        SetPipelineState(IRenderable* _renderable, PipelineStateDefs _def = EN_PSD_DEFAULT)
-        override;
+    virtual void SetPipelineState(
+        IRenderable* _renderable,
+        PipelineStateDefs _def = EN_PSD_DEFAULT
+    ) override;
 
 protected:
-    virtual void
-        CreatePipelineState()
-        override;
+    virtual void CreatePipelineState() override;
 
-    virtual void
-        CreateConstantBuffer(
-            UINT64 _bufferSize
-        )
-        override;
+    virtual void CreateConstantBuffer(
+        UINT64 _bufferSize
+    ) override;
 };

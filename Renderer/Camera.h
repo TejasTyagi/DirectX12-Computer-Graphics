@@ -54,6 +54,13 @@ public:
             );
     }
 
+    XMVECTOR GetPosition() const
+    {
+        return XMLoadFloat3(
+            &m_position
+        );
+    }
+
     void Rotate();
 
 private:
