@@ -163,8 +163,10 @@
     <ClInclude Include="Renderer.h" />
     <ClInclude Include="Shader.h" />
     <ClInclude Include="ShaderColor.h" />
+    <ClInclude Include="ShaderDistanceTint.h" />
     <ClInclude Include="ShaderPhong.h" />
     <ClInclude Include="ShaderSkybox.h" />
+    <ClInclude Include="ShaderSolidColor.h" />
     <ClInclude Include="Singleton.h" />
     <ClInclude Include="Skybox.h" />
     <ClInclude Include="StandardIncludes.h" />
@@ -186,8 +188,10 @@
     <ClCompile Include="Renderer.cpp" />
     <ClCompile Include="Shader.cpp" />
     <ClCompile Include="ShaderColor.cpp" />
+    <ClCompile Include="ShaderDistanceTint.cpp" />
     <ClCompile Include="ShaderPhong.cpp" />
     <ClCompile Include="ShaderSkybox.cpp" />
+    <ClCompile Include="ShaderSolidColor.cpp" />
     <ClCompile Include="Skybox.cpp" />
     <ClCompile Include="Texture.cpp" />
     <ClCompile Include="ToolsController.cpp" />
@@ -217,6 +221,16 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Skybox.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <FileType>Document</FileType>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="DistanceTint.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <FileType>Document</FileType>
+    </None>
+    <None Include="SolidColor.hlsl">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <FileType>Document</FileType>
     </None>

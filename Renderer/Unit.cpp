@@ -11,67 +11,28 @@ Unit::Unit()
 Unit::~Unit()
 {}
 
-void Unit::Render(
-    XMMATRIX _viewProj
-)
+void Unit::Render(XMMATRIX _viewProj)
 {
-    auto cbData =
-        reinterpret_cast<
-        Shader::ConstantBuffer*
-        >(
-            GetShader()
-            ->ConstantBufferAddress()
-            );
-
-    XMMATRIX world =
-        XMMatrixScaling(
-            m_scale.x,
-            m_scale.y,
-            m_scale.z
-        );
-
-    world *=
-        XMMatrixRotationY(
-            m_rotation.y
-        );
-
-    world *=
-        XMMatrixTranslation(
-            m_position.x,
-            m_position.y,
-            m_position.z
-        );
-
-    XMStoreFloat4x4(
-        &cbData->World,
-        XMMatrixTranspose(
-            world
-        )
+    auto cbData = reinterpret_cast<Shader::ConstantBuffer*>(
+        GetShader()->ConstantBufferAddress()
     );
 
-    XMVECTOR determinant;
-
-    XMMATRIX inverseMatrix =
-        XMMatrixInverse(
-            &determinant,
-            world
-        );
-
-    XMMATRIX inverseTransposeWorld =
-        XMMatrixTranspose(
-            inverseMatrix
-        );
-
-    XMStoreFloat4x4(
-        &cbData->InvWorld,
-        XMMatrixTranspose(
-            inverseTransposeWorld
-        )
+    XMMATRIX world = XMMatrixScaling(
+        m_scale.x, m_scale.y, m_scale.z
     );
 
-    Mesh::Render(
-        world
-        *
-        _viewProj
+    world *= XMMatrixRotationRollPitchYaw(
+        m_rotation.x, m_rotation.y, m_rotation.z
     );
+
+    world *= XMMatrixTranslation(
+        m_position.x, m_position.y, m_position.z
+    );
+
+    XMStoreFloat4x4(&cbData->World, XMMatrixTranspose(world));
+
+    XMMATRIX inverseMatrix = XMMatrixInverse(nullptr, world);
+    XMStoreFloat4x4(&cbData->InvWorld, inverseMatrix);
+
+    Mesh::Render(world * _viewProj);
 }

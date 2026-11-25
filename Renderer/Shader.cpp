@@ -48,10 +48,15 @@ Shader::Shader()
 
 unsigned int Shader::NextSRVIndex()
 {
-    m_srvIndex++;
+    M_ASSERT(
+        m_srvIndex < MAX_TEXTURES,
+        "Texture descriptor heap exhausted."
+    );
 
-    return m_srvIndex;
+    return ++m_srvIndex;
 }
+
+
 
 void Shader::Initialize()
 {
@@ -482,13 +487,10 @@ void Shader::CreateConstantBuffer(
 )
 {
     auto r =
-        &Renderer
-        ::GetInstance();
+        &Renderer::GetInstance();
 
     auto device =
-        r
-        ->GetDevice()
-        .Get();
+        r->GetDevice().Get();
 
     const UINT64 cbSizeAligned =
         Align256(
@@ -501,10 +503,8 @@ void Shader::CreateConstantBuffer(
         cbSizeAligned;
 
     const UINT64 totalSize =
-        cbSizeAligned
-        *
-        r->GetFrameCount()
-        *
+        cbSizeAligned *
+        r->GetFrameCount() *
         MAX_OBJECTS;
 
     const CD3DX12_HEAP_PROPERTIES
@@ -520,8 +520,7 @@ void Shader::CreateConstantBuffer(
 
     M_ASSERT(
         SUCCEEDED(
-            device
-            ->CreateCommittedResource(
+            device->CreateCommittedResource(
                 &constantBufferHeapProps,
                 D3D12_HEAP_FLAG_NONE,
                 &constantBufferDesc,
@@ -535,12 +534,10 @@ void Shader::CreateConstantBuffer(
         "Failed to commit constant buffer resource."
     );
 
-    D3D12_DESCRIPTOR_HEAP_DESC
-        heapDesc =
-    {};
+    D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
 
     heapDesc.NumDescriptors =
-        MAX_TEXTURES;
+        MAX_TEXTURES + 1;
 
     heapDesc.Type =
         D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
@@ -550,8 +547,7 @@ void Shader::CreateConstantBuffer(
 
     M_ASSERT(
         SUCCEEDED(
-            device
-            ->CreateDescriptorHeap(
+            device->CreateDescriptorHeap(
                 &heapDesc,
                 IID_PPV_ARGS(
                     &m_descrHeap
@@ -561,16 +557,48 @@ void Shader::CreateConstantBuffer(
         "Failed to create descriptor heap."
     );
 
-    CD3DX12_RANGE
-        readRange(
-            0,
-            0
+    D3D12_SHADER_RESOURCE_VIEW_DESC nullSrv = {};
+
+    nullSrv.Shader4ComponentMapping =
+        D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+
+    nullSrv.Format =
+        DXGI_FORMAT_R8G8B8A8_UNORM;
+
+    nullSrv.ViewDimension =
+        D3D12_SRV_DIMENSION_TEXTURE2D;
+
+    nullSrv.Texture2D.MipLevels =
+        1;
+
+    UINT srvStride =
+        device->GetDescriptorHandleIncrementSize(
+            D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
         );
+
+    for (UINT i = 0; i < MAX_TEXTURES; ++i)
+    {
+        CD3DX12_CPU_DESCRIPTOR_HANDLE handle(
+            m_descrHeap->GetCPUDescriptorHandleForHeapStart(),
+            i + 1,
+            srvStride
+        );
+
+        device->CreateShaderResourceView(
+            nullptr,
+            &nullSrv,
+            handle
+        );
+    }
+
+    CD3DX12_RANGE readRange(
+        0,
+        0
+    );
 
     M_ASSERT(
         SUCCEEDED(
-            m_constantBuffer
-            ->Map(
+            m_constantBuffer->Map(
                 0,
                 &readRange,
                 reinterpret_cast<void**>(

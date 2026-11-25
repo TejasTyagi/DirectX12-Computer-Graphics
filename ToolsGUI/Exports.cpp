@@ -1,61 +1,53 @@
 #include "ToolsForm.h"
 
 using namespace ToolsGUI;
+using namespace System::Windows::Forms;
 
+static ToolsForm^ GetToolsForm()
+{
+    return dynamic_cast<ToolsForm^>(Application::OpenForms[L"ToolsForm"]);
+}
 
 extern "C" __declspec(dllexport)
 void __stdcall ShowToolsForm()
 {
-    Application::EnableVisualStyles();
+    ToolsForm^ form = GetToolsForm();
+    if (form != nullptr)
+    {
+        form->Show();
+        return;
+    }
 
-    Application::
-        SetCompatibleTextRenderingDefault(
-            false);
+    static bool initialized = false;
+    if (!initialized)
+    {
+        Application::EnableVisualStyles();
+        Application::SetCompatibleTextRenderingDefault(false);
+        initialized = true;
+    }
 
-    ToolsForm^ form =
-        gcnew ToolsForm();
-
+    form = gcnew ToolsForm();
     form->Show();
 }
 
-
 extern "C" __declspec(dllexport)
-bool __stdcall GetToolsRedData()
+void __stdcall CloseToolsForm()
 {
-    ToolsForm^ form =
-        (ToolsForm^)
-        Application::OpenForms[0];
-
-    return
-        form->
-        checkBoxRed->
-        Checked;
+    ToolsForm^ form = GetToolsForm();
+    if (form != nullptr)
+        form->Close();
 }
 
-
 extern "C" __declspec(dllexport)
-bool __stdcall GetToolsGreenData()
+bool __stdcall GetRenderBackground()
 {
-    ToolsForm^ form =
-        (ToolsForm^)
-        Application::OpenForms[0];
-
-    return
-        form->
-        checkBoxGreen->
-        Checked;
+    ToolsForm^ form = GetToolsForm();
+    return form != nullptr && form->checkBoxBackground->Checked;
 }
 
-
 extern "C" __declspec(dllexport)
-bool __stdcall GetToolsBlueData()
+bool __stdcall GetRenderSpotlights()
 {
-    ToolsForm^ form =
-        (ToolsForm^)
-        Application::OpenForms[0];
-
-    return
-        form->
-        checkBoxBlue->
-        Checked;
+    ToolsForm^ form = GetToolsForm();
+    return form != nullptr && form->checkBoxSpotlights->Checked;
 }

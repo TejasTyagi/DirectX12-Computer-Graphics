@@ -19,7 +19,7 @@ public:
     virtual ~Shader()
     {}
 
-    struct alignas(256) ConstantBuffer
+    struct ConstantBuffer
     {
         XMFLOAT4X4 WVP;
         XMFLOAT4X4 World;

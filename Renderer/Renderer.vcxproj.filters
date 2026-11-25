@@ -81,6 +81,12 @@
     <ClInclude Include="Skybox.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ShaderDistanceTint.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ShaderSolidColor.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="WindowController.cpp">
@@ -137,6 +143,12 @@
     <ClCompile Include="Skybox.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ShaderDistanceTint.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ShaderSolidColor.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
@@ -150,6 +162,12 @@
       <Filter>Shaders</Filter>
     </None>
     <None Include="Skybox.hlsl">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="SolidColor.hlsl">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="DistanceTint.hlsl">
       <Filter>Shaders</Filter>
     </None>
   </ItemGroup>

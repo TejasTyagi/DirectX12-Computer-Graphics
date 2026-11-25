@@ -5,10 +5,6 @@
 class Renderer;
 class ToolsController;
 class WindowController;
-class ShaderColor;
-class ShaderPhong;
-class IRenderable;
-class Unit;
 
 class GameController : public Singleton<GameController>
 {
@@ -16,38 +12,22 @@ public:
     GameController();
     virtual ~GameController();
 
-    void Initialize(
-        HINSTANCE _hInstance,
-        int _nShowCmd
-    );
-
+    void Initialize(HINSTANCE _hInstance, int _nShowCmd);
     void Run();
 
 private:
-    float RndF(
-        float _min,
-        float _max
-    );
+    struct Scene;
 
     double GetTime();
-
-    void SceneInitialize(
-        vector<IRenderable*>& _units,
-        ShaderColor& _shaderColor,
-        ShaderPhong& _shaderPhong
-    );
-
-    void HandleInput(
-        Unit* _unit
-    );
-
-    void UpdateBackground();
-
+    bool HandleMessages();
+    void SceneInitialize(Scene& _scene);
+    void UpdateTools(Scene& _scene);
+    void HandleInput(Scene& _scene, float _dt);
+    void UpdateNPCs(Scene& _scene, float _dt);
+    void CheckTags(Scene& _scene);
+    void RenderScene(Scene& _scene);
     void FocusRenderer();
-
-    void CleanupScene(
-        vector<IRenderable*>& _units
-    );
+    void CleanupScene(Scene& _scene);
 
     WindowController* m_windowC;
     Renderer* m_renderer;

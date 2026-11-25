@@ -1,71 +1,50 @@
 #include "ToolsController.h"
 
-
 ToolsController::ToolsController()
+    : m_module(nullptr), m_showForm(nullptr), m_closeForm(nullptr),
+      m_getBackground(nullptr), m_getSpotlights(nullptr)
+{}
+
+ToolsController::~ToolsController()
 {
-    m_module = nullptr;
-
-    m_showForm = nullptr;
-
-    m_getRedData = nullptr;
-
-    m_getGreenData = nullptr;
-
-    m_getBlueData = nullptr;
+    if (m_module != nullptr)
+        FreeLibrary(m_module);
 }
-
 
 void ToolsController::LoadToolsLibrary()
 {
-    m_module =
-        LoadLibraryW(
-            L"ToolsGUI.dll");
+    if (m_module != nullptr)
+        return;
 
-    M_ASSERT(
-        m_module != nullptr,
-        "Failed to load ToolsGUI.dll");
+    m_module = LoadLibraryW(L"ToolsGUI.dll");
+    M_ASSERT(m_module != nullptr, "Failed to load ToolsGUI.dll.");
 
+    m_showForm = reinterpret_cast<FormAction>(GetProcAddress(m_module, "ShowToolsForm"));
+    m_closeForm = reinterpret_cast<FormAction>(GetProcAddress(m_module, "CloseToolsForm"));
+    m_getBackground = reinterpret_cast<GetToggle>(GetProcAddress(m_module, "GetRenderBackground"));
+    m_getSpotlights = reinterpret_cast<GetToggle>(GetProcAddress(m_module, "GetRenderSpotlights"));
 
-    FARPROC address =
-        GetProcAddress(
-            m_module,
-            "ShowToolsForm");
+    M_ASSERT(m_showForm && m_closeForm && m_getBackground && m_getSpotlights,
+        "ToolsGUI.dll is outdated. Rebuild the entire solution.");
+}
 
-    m_showForm =
-        reinterpret_cast
-        <ShowToolsForm>(
-            address);
+void ToolsController::ShowForm() const
+{
+    m_showForm();
+}
 
+void ToolsController::CloseForm() const
+{
+    if (m_closeForm)
+        m_closeForm();
+}
 
-    address =
-        GetProcAddress(
-            m_module,
-            "GetToolsRedData");
+bool ToolsController::GetRenderBackground() const
+{
+    return m_getBackground();
+}
 
-    m_getRedData =
-        reinterpret_cast
-        <GetToolsRedData>(
-            address);
-
-
-    address =
-        GetProcAddress(
-            m_module,
-            "GetToolsGreenData");
-
-    m_getGreenData =
-        reinterpret_cast
-        <GetToolsGreenData>(
-            address);
-
-
-    address =
-        GetProcAddress(
-            m_module,
-            "GetToolsBlueData");
-
-    m_getBlueData =
-        reinterpret_cast
-        <GetToolsBlueData>(
-            address);
+bool ToolsController::GetRenderSpotlights() const
+{
+    return m_getSpotlights();
 }

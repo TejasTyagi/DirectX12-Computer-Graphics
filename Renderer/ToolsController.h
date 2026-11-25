@@ -2,63 +2,26 @@
 
 #include "StandardIncludes.h"
 
-class ToolsController :
-    public Singleton<ToolsController>
+class ToolsController : public Singleton<ToolsController>
 {
 public:
-
-    // Constructors / Destructors
     ToolsController();
+    virtual ~ToolsController();
 
-    virtual ~ToolsController()
-    {}
-
-    // Typedefs
-    typedef void(__stdcall* ShowToolsForm)();
-
-    typedef bool(__stdcall* GetToolsRedData)();
-
-    typedef bool(__stdcall* GetToolsGreenData)();
-
-    typedef bool(__stdcall* GetToolsBlueData)();
-
-
-    // Accessors
-    void ShowForm() const
-    {
-        return m_showForm();
-    }
-
-    int GetRedData() const
-    {
-        return m_getRedData();
-    }
-
-    int GetGreenData() const
-    {
-        return m_getGreenData();
-    }
-
-    int GetBlueData() const
-    {
-        return m_getBlueData();
-    }
-
-
-    // Methods
     void LoadToolsLibrary();
 
+    void ShowForm() const;
+    void CloseForm() const;
+    bool GetRenderBackground() const;
+    bool GetRenderSpotlights() const;
 
 private:
+    typedef void(__stdcall* FormAction)();
+    typedef bool(__stdcall* GetToggle)();
 
-    // Members
     HMODULE m_module;
-
-    ShowToolsForm m_showForm;
-
-    GetToolsRedData m_getRedData;
-
-    GetToolsGreenData m_getGreenData;
-
-    GetToolsBlueData m_getBlueData;
+    FormAction m_showForm;
+    FormAction m_closeForm;
+    GetToggle m_getBackground;
+    GetToggle m_getSpotlights;
 };
