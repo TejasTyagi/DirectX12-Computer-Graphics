@@ -36,20 +36,19 @@ void Texture::Initialize(
     Shader* _shader
 )
 {
-    wstring wFilenamestr(
-        _filename.begin(),
-        _filename.end()
-    );
+    if (!_filename.empty())
+    {
+        wstring wFilenamestr(
+            _filename.begin(),
+            _filename.end()
+        );
 
-    LoadTextureFromFile(
-        wFilenamestr
-    );
+        LoadTextureFromFile(wFilenamestr);
+    }
 
-    CreateTexture();
+    CreateTexture(1);
 
-    CreateShaderResourceView(
-        _shader
-    );
+    CreateShaderResourceView(_shader);
 
     UploadTexture();
 }
@@ -66,46 +65,77 @@ void Texture::LoadTextureFromFile(
             _filename
         );
 }
-
 void Texture::CreateTexture(
     UINT16 _arraySize
 )
 {
-    m_arraySize =
-        _arraySize;
+    m_arraySize = _arraySize;
 
-    D3D12_RESOURCE_DESC
-        textureDesc =
-    {};
+    D3D12_RESOURCE_DESC textureDesc = {};
 
-    textureDesc.MipLevels =
-        1;
+    D3D12_CLEAR_VALUE clearValue = {};
 
-    textureDesc.Format =
-        m_ddsLoader
-        ->GetFormat();
+    D3D12_CLEAR_VALUE* pClearValue = nullptr;
 
-    textureDesc.Width =
-        m_ddsLoader
-        ->GetHeader()
-        ->width;
+    D3D12_RESOURCE_STATES initialState =
+        D3D12_RESOURCE_STATE_COPY_DEST;
 
-    textureDesc.Height =
-        m_ddsLoader
-        ->GetHeader()
-        ->height;
+    textureDesc.MipLevels = 1;
 
-    textureDesc.Flags =
-        D3D12_RESOURCE_FLAG_NONE;
+    if (m_ddsLoader == nullptr)
+    {
+        WindowController& wc =
+            WindowController::GetInstance();
+
+        textureDesc.Format =
+            DXGI_FORMAT_R8G8B8A8_UNORM;
+
+        textureDesc.Width =
+            wc.GetWindowWidth();
+
+        textureDesc.Height =
+            wc.GetWindowHeight();
+
+        textureDesc.Flags =
+            D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
+
+        clearValue.Format =
+            textureDesc.Format;
+
+        float* bg =
+            Renderer::GetInstance().GetBGColor();
+
+        clearValue.Color[0] = bg[0];
+        clearValue.Color[1] = bg[1];
+        clearValue.Color[2] = bg[2];
+        clearValue.Color[3] = bg[3];
+
+        pClearValue = &clearValue;
+
+        initialState =
+            D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+    }
+    else
+    {
+        textureDesc.Format =
+            m_ddsLoader->GetFormat();
+
+        textureDesc.Width =
+            m_ddsLoader->GetHeader()->width;
+
+        textureDesc.Height =
+            m_ddsLoader->GetHeader()->height;
+
+        textureDesc.Flags =
+            D3D12_RESOURCE_FLAG_NONE;
+    }
 
     textureDesc.DepthOrArraySize =
         _arraySize;
 
-    textureDesc.SampleDesc.Count =
-        1;
+    textureDesc.SampleDesc.Count = 1;
 
-    textureDesc.SampleDesc.Quality =
-        0;
+    textureDesc.SampleDesc.Quality = 0;
 
     textureDesc.Dimension =
         D3D12_RESOURCE_DIMENSION_TEXTURE2D;
@@ -116,23 +146,18 @@ void Texture::CreateTexture(
         );
 
     auto device =
-        Renderer
-        ::GetInstance()
-        .GetDevice()
-        .Get();
+        Renderer::GetInstance()
+        .GetDevice().Get();
 
     M_ASSERT(
         SUCCEEDED(
-            device
-            ->CreateCommittedResource(
+            device->CreateCommittedResource(
                 &heapProps,
                 D3D12_HEAP_FLAG_NONE,
                 &textureDesc,
-                D3D12_RESOURCE_STATE_COPY_DEST,
-                nullptr,
-                IID_PPV_ARGS(
-                    &m_texture
-                )
+                initialState,
+                pClearValue,
+                IID_PPV_ARGS(&m_texture)
             )
         ),
         "Failed to create committed texture resource."
@@ -145,89 +170,63 @@ void Texture::CreateShaderResourceView(
 )
 {
     auto r =
-        &Renderer
-        ::GetInstance();
+        &Renderer::GetInstance();
 
     auto device =
-        r
-        ->GetDevice()
-        .Get();
+        r->GetDevice().Get();
 
     UINT descriptorSize =
-        device
-        ->GetDescriptorHandleIncrementSize(
+        device->GetDescriptorHandleIncrementSize(
             D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
         );
 
     UINT srvIndex =
-        _shader
-        ->NextSRVIndex();
+        _shader->NextSRVIndex();
 
-    CD3DX12_CPU_DESCRIPTOR_HANDLE
-        srvHandle(
-            _shader
-            ->GetDescrHeap()
-            ->GetCPUDescriptorHandleForHeapStart(),
-            srvIndex,
-            descriptorSize
-        );
+    CD3DX12_CPU_DESCRIPTOR_HANDLE srvHandle(
+        _shader->GetDescrHeap()
+        ->GetCPUDescriptorHandleForHeapStart(),
+        srvIndex,
+        descriptorSize
+    );
 
-    m_index =
-        srvIndex
-        -
-        1;
+    m_index = srvIndex - 1;
 
-    D3D12_SHADER_RESOURCE_VIEW_DESC
-        srvDesc =
-    {};
+    D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
 
     srvDesc.Shader4ComponentMapping =
         D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
 
     srvDesc.Format =
-        m_ddsLoader
-        ->GetFormat();
+        m_ddsLoader != nullptr
+        ? m_ddsLoader->GetFormat()
+        : DXGI_FORMAT_R8G8B8A8_UNORM;
 
-    srvDesc.ViewDimension =
-        _dimension;
+    srvDesc.ViewDimension = _dimension;
 
-    if (
-        _dimension
-        ==
-        D3D12_SRV_DIMENSION_TEXTURECUBE
-        )
+    if (_dimension == D3D12_SRV_DIMENSION_TEXTURECUBE)
     {
-        srvDesc.TextureCube.MostDetailedMip =
-            0;
-
-        srvDesc.TextureCube.MipLevels =
-            1;
-
-        srvDesc.TextureCube.ResourceMinLODClamp =
-            0.0f;
+        srvDesc.TextureCube.MipLevels = 1;
     }
     else
     {
-        srvDesc.Texture2D.MostDetailedMip =
-            0;
-
-        srvDesc.Texture2D.MipLevels =
-            1;
-
-        srvDesc.Texture2D.ResourceMinLODClamp =
-            0.0f;
+        srvDesc.Texture2D.MipLevels = 1;
     }
 
-    device
-        ->CreateShaderResourceView(
-            m_texture.Get(),
-            &srvDesc,
-            srvHandle
-        );
+    device->CreateShaderResourceView(
+        m_texture.Get(),
+        &srvDesc,
+        srvHandle
+    );
 }
 
 void Texture::UploadTexture()
 {
+    if (m_ddsLoader == nullptr)
+    {
+        return;
+    }
+
     ComPtr<ID3D12Resource>
         textureUploadHeap;
 

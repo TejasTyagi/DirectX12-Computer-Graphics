@@ -46,7 +46,7 @@ void GameController::Initialize(
         m_renderer->GetDevice().Get(),
         m_renderer->GetCommands(),
         m_renderer->GetRenderTargets(),
-        Renderer::GetFrameCount()
+        Renderer::GetSwapChainCount()
     );
 
     Camera::SetCurrent(

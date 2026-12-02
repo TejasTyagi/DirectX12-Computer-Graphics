@@ -309,7 +309,7 @@ void Mesh::CreateVertexBuffer(
         break;
     }
 
-    case EN_VT_POSNRMTEX:
+    case EN_VT_POSTEX:
 
         for (auto& v : vs)
         {
@@ -317,15 +317,11 @@ void Mesh::CreateVertexBuffer(
             meshData.push_back(v.pos.y);
             meshData.push_back(v.pos.z);
 
-            meshData.push_back(v.nrm.nx);
-            meshData.push_back(v.nrm.ny);
-            meshData.push_back(v.nrm.nz);
-
             meshData.push_back(v.tex.u);
             meshData.push_back(v.tex.v);
         }
 
-        vertexBufferStride = 8 * sizeof(float);
+        vertexBufferStride = 5 * sizeof(float);
 
         break;
 

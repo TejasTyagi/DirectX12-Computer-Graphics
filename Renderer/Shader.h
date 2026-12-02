@@ -8,6 +8,7 @@ enum PipelineStateDefs
     EN_PSD_DEFAULT = 0,
     EN_PSD_CULL_FRONT,
     EN_PSD_WIREFRAME,
+    EN_PSD_POST_PROCESS,
     EN_PSD_COUNT
 };
 

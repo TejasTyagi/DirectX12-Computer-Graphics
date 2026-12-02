@@ -2,25 +2,38 @@
 
 #include "StandardIncludes.h"
 
+class PostProcessor;
+
 class Renderer : public Singleton<Renderer>
 {
 public:
     Renderer();
-    virtual ~Renderer();
 
-    ComPtr<ID3D12Device>& GetDevice()
-    {
-        return m_device;
-    }
+    virtual ~Renderer();
 
     static const UINT GetFrameCount()
     {
         return m_frameCount;
     }
 
+    static const UINT GetSwapChainCount()
+    {
+        return m_swapChainCount;
+    }
+
+    static const UINT GetPostFrameCount()
+    {
+        return m_postFrameCount;
+    }
+
     UINT GetFrameIndex() const
     {
         return m_frameIndex;
+    }
+
+    ComPtr<ID3D12Device>& GetDevice()
+    {
+        return m_device;
     }
 
     ComPtr<IDXGISwapChain3>& GetSwapChain()
@@ -33,10 +46,14 @@ public:
         return m_rtvHeap;
     }
 
-    ComPtr<ID3D12Resource>*
-        GetRenderTargets()
+    ComPtr<ID3D12Resource>* GetRenderTargets()
     {
         return m_renderTargets;
+    }
+
+    CommandController* GetCommands()
+    {
+        return m_commands;
     }
 
     float* GetBGColor()
@@ -44,9 +61,9 @@ public:
         return m_bgColor;
     }
 
-    CommandController* GetCommands()
+    UINT GetRTVDescriptorSize() const
     {
-        return m_commands;
+        return m_rtvDescriptorSize;
     }
 
     void ConfigurePipeline(
@@ -66,9 +83,9 @@ public:
         XMMATRIX _viewProj
     );
 
-    void WaitForPreviousFrame();
-
     void Destroy();
+
+    void WaitForPreviousFrame();
 
 private:
     UINT EnableDebugLayer();
@@ -99,7 +116,12 @@ private:
         int _wHeight
     );
 
-    static const UINT m_frameCount = 2;
+    static const UINT m_postFrameCount = 1;
+
+    static const UINT m_swapChainCount = 2;
+
+    static const UINT m_frameCount =
+        m_postFrameCount + m_swapChainCount;
 
     ComPtr<IDXGIFactory4> m_factory;
 
@@ -112,7 +134,13 @@ private:
     ComPtr<ID3D12Resource>
         m_renderTargets[m_frameCount];
 
+    ComPtr<ID3D12Resource> m_depthBuffer;
+
+    ComPtr<ID3D12DescriptorHeap> m_dsvHeap;
+
     ComPtr<ID3D12Fence> m_fence;
+
+    CommandController* m_commands;
 
     CD3DX12_VIEWPORT m_viewport;
 
@@ -130,12 +158,5 @@ private:
 
     float m_bgColor[4];
 
-    CommandController* m_commands;
-
-    ComPtr<ID3D12Resource>
-        m_depthBuffer;
-
-    ComPtr<ID3D12DescriptorHeap>
-        m_dsvHeap;
-
+    PostProcessor* m_postProcessor;
 };
