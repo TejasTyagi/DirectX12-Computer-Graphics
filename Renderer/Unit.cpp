@@ -31,8 +31,8 @@ void Unit::Render(
         );
 
     world *=
-        XMMatrixRotationY(
-            m_rotation.y
+        XMMatrixRotationRollPitchYaw(
+            m_rotation.x, m_rotation.y, m_rotation.z
         );
 
     world *=

@@ -9,6 +9,7 @@ enum PipelineStateDefs
     EN_PSD_CULL_FRONT,
     EN_PSD_WIREFRAME,
     EN_PSD_POST_PROCESS,
+    EN_PSD_TRANSPARENT,
     EN_PSD_COUNT
 };
 
@@ -20,7 +21,7 @@ public:
     virtual ~Shader()
     {}
 
-    struct alignas(256) ConstantBuffer
+    struct ConstantBuffer
     {
         XMFLOAT4X4 WVP;
         XMFLOAT4X4 World;

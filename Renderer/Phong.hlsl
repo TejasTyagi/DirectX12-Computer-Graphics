@@ -64,8 +64,14 @@ struct VSInput
     float3 tangent : TANGENT0;
     float3 bitangent : BITANGENT0;
 
-    float4x4 instWorld : INSTANCE_WORLD;
-    float4x4 instWorldInv : INSTANCE_INV;
+    float4 instWorld0 : INSTANCE_WORLD0;
+    float4 instWorld1 : INSTANCE_WORLD1;
+    float4 instWorld2 : INSTANCE_WORLD2;
+    float4 instWorld3 : INSTANCE_WORLD3;
+    float4 instInv0 : INSTANCE_INV0;
+    float4 instInv1 : INSTANCE_INV1;
+    float4 instInv2 : INSTANCE_INV2;
+    float4 instInv3 : INSTANCE_INV3;
 };
 
 Texture2D g_Textures[MAX_TEXTURES] : register(t0);
@@ -121,14 +127,13 @@ PSInput VSMain(
 
     if (instancingEnabled == 1)
     {
-        world =
-            mul(world, _input.instWorld);
-
-        invWorld =
-            mul(invWorld, _input.instWorldInv);
-
-        worldPos =
-            mul(worldPos, _input.instWorld);
+        float4x4 instanceWorld = float4x4(_input.instWorld0, _input.instWorld1,
+            _input.instWorld2, _input.instWorld3);
+        float4x4 instanceNormal = float4x4(_input.instInv0, _input.instInv1,
+            _input.instInv2, _input.instInv3);
+        world = mul(instanceWorld, World);
+        invWorld = mul(instanceNormal, InvWorld);
+        worldPos = mul(worldPos, instanceWorld);
     }
 
     result.position =
@@ -258,7 +263,7 @@ float4 PSMain(
                 max(
                     dot(
                         refl,
-                        normalize(input.viewDirection)
+                        normalize(CameraPosition.xyz - input.pixelWorld)
                     ),
                     0.0f
                 ),

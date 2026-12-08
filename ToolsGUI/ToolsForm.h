@@ -36,7 +36,6 @@ namespace ToolsGUI {
 		}
 	public: System::Windows::Forms::CheckBox^ checkBoxRed;
 	public: System::Windows::Forms::CheckBox^ checkBoxGreen;
-	public: System::Windows::Forms::CheckBox^ checkBoxBlue;
 
 	private:
 		/// <summary>
@@ -53,52 +52,43 @@ namespace ToolsGUI {
 		{
 			this->checkBoxRed = (gcnew System::Windows::Forms::CheckBox());
 			this->checkBoxGreen = (gcnew System::Windows::Forms::CheckBox());
-			this->checkBoxBlue = (gcnew System::Windows::Forms::CheckBox());
 			this->SuspendLayout();
 			// 
 			// checkBoxRed
 			// 
 			this->checkBoxRed->AutoSize = true;
-			this->checkBoxRed->Location = System::Drawing::Point(69, 60);
-			this->checkBoxRed->Name = L"Red";
-			this->checkBoxRed->Size = System::Drawing::Size(177, 29);
+			this->checkBoxRed->Location = System::Drawing::Point(12, 20);
+			this->checkBoxRed->Name = L"checkBoxRed";
+			this->checkBoxRed->Size = System::Drawing::Size(645, 29);
 			this->checkBoxRed->TabIndex = 0;
-			this->checkBoxRed->Text = L"Red";
+			this->checkBoxRed->Text = L"Render 100 instance fighters with Sobel edge detection shader";
 			this->checkBoxRed->UseVisualStyleBackColor = true;
 			this->checkBoxRed->CheckedChanged += gcnew System::EventHandler(this, &ToolsForm::checkBoxRed_CheckedChanged);
 			// 
 			// checkBoxGreen
 			// 
 			this->checkBoxGreen->AutoSize = true;
-			this->checkBoxGreen->Location = System::Drawing::Point(69, 108);
-			this->checkBoxGreen->Name = L"Green";
-			this->checkBoxGreen->Size = System::Drawing::Size(197, 29);
+			this->checkBoxGreen->Location = System::Drawing::Point(12, 60);
+			this->checkBoxGreen->Name = L"checkBoxGreen";
+			this->checkBoxGreen->Size = System::Drawing::Size(228, 29);
 			this->checkBoxGreen->TabIndex = 1;
-			this->checkBoxGreen->Text = L"Green";
+			this->checkBoxGreen->Text = L"Render red window";
 			this->checkBoxGreen->UseVisualStyleBackColor = true;
 			this->checkBoxGreen->CheckedChanged += gcnew System::EventHandler(this, &ToolsForm::checkBoxGreen_CheckedChanged);
 			// 
-			// checkBoxBlue
 			// 
-			this->checkBoxBlue->AutoSize = true;
-			this->checkBoxBlue->Location = System::Drawing::Point(69, 159);
-			this->checkBoxBlue->Name = L"Blue";
-			this->checkBoxBlue->Size = System::Drawing::Size(181, 29);
-			this->checkBoxBlue->TabIndex = 2;
-			this->checkBoxBlue->Text = L"Blue";
-			this->checkBoxBlue->UseVisualStyleBackColor = true;
-			this->checkBoxBlue->CheckedChanged += gcnew System::EventHandler(this, &ToolsForm::checkBoxBlue_CheckedChanged);
 			// 
 			// ToolsForm
 			// 
 			this->AutoScaleDimensions = System::Drawing::SizeF(12, 25);
 			this->AutoScaleMode = System::Windows::Forms::AutoScaleMode::Font;
-			this->ClientSize = System::Drawing::Size(834, 466);
+			this->ClientSize = System::Drawing::Size(800, 143);
 			this->ControlBox = false;
-			this->Controls->Add(this->checkBoxBlue);
 			this->Controls->Add(this->checkBoxGreen);
 			this->Controls->Add(this->checkBoxRed);
 			this->FormBorderStyle = System::Windows::Forms::FormBorderStyle::FixedToolWindow;
+			this->StartPosition = System::Windows::Forms::FormStartPosition::Manual;
+			this->Location = System::Drawing::Point(20, 20);
 			this->Name = L"ToolsForm";
 			this->Text = L"ToolsForm";
 			this->TopMost = false;
@@ -111,6 +101,5 @@ namespace ToolsGUI {
 	private: System::Void ToolsForm_Load(System::Object^ sender, System::EventArgs^ e) {}
 	private: System::Void checkBoxRed_CheckedChanged(System::Object^ sender, System::EventArgs^ e) {}
 	private: System::Void checkBoxGreen_CheckedChanged(System::Object^ sender, System::EventArgs^ e) {}
-	private: System::Void checkBoxBlue_CheckedChanged(System::Object^ sender, System::EventArgs^ e) {}
 	};
 }

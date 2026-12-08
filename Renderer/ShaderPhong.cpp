@@ -11,7 +11,7 @@ ShaderPhong::ShaderPhong()
 void ShaderPhong::CreatePipelineState()
 {
     VTX_PosNormTexTanBit* vtx =
-        new VTX_PosNormTexTanBit();
+        &m_layout;
 
     SetVertexType(vtx);
 
@@ -57,8 +57,8 @@ void ShaderPhong::SetPipelineState(
     XMVECTOR lightPos =
         XMVectorSet(
             0.0f,
-            0.5f,
-            -2.5f,
+            2.45f,
+            -3.0f,
             0.0f
         );
 
@@ -145,8 +145,8 @@ void ShaderPhong::SetPipelineState(
         cbData->lights[count].ConstLinQuad =
             XMFLOAT3(
                 1.0f,
-                0.02f,
-                0.005f
+                0.015f,
+                0.001f
             );
 
         XMStoreFloat3(

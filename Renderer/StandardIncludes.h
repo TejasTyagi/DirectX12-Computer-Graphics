@@ -45,7 +45,7 @@ using namespace DirectX;
 #include "FontController.h"
 
 #define M_ASSERT(_cond, _msg) \
-    if (!(_cond)) { OutputDebugStringA(_msg); OutputDebugStringA(GetError()); std::abort(); }
+    if (!(_cond)) { OutputDebugStringA(_msg); OutputDebugStringA("\n"); MessageBoxA(nullptr, _msg, "Renderer error", MB_OK | MB_ICONERROR); std::abort(); }
 
 #ifndef MAKEFOURCC
 #define MAKEFOURCC(ch0, ch1, ch2, ch3) \

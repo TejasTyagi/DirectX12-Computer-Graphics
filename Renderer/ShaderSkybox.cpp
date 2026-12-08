@@ -11,7 +11,7 @@ ShaderSkybox::ShaderSkybox()
 void ShaderSkybox::CreatePipelineState()
 {
     VTX_Pos* vtx =
-        new VTX_Pos();
+        &m_layout;
 
     SetVertexType(
         vtx

@@ -4,489 +4,313 @@
 #include "Unit.h"
 #include "ShaderColor.h"
 #include "ShaderPhong.h"
+#include "ShaderWindow.h"
 #include "Camera.h"
-#include "FontController.h"
-#include "Mesh.h"
+#include <array>
+#include <memory>
+#include <cmath>
 
-GameController::GameController()
+namespace
 {
-    m_windowC = nullptr;
-    m_renderer = nullptr;
-    m_toolsC = nullptr;
+    constexpr int LargeCount = 4;
+    constexpr int SmallCount = 100;
+    constexpr float LargeScale = 0.0018f;
+    constexpr float SmallScale = 0.00027f;
+    constexpr float SmallSpeed = 0.58f;
+    const XMFLOAT3 LightPosition(0.0f, 2.45f, -3.0f);
+    const XMFLOAT3 Center(0.0f, 0.0f, -3.8f);
+    struct FighterPose
+    {
+        XMFLOAT3 position;
+        XMFLOAT3 rotation;
+    };
+    struct SmallFighter
+    {
+        XMFLOAT3 position;
+        XMFLOAT3 destination;
+        int target;
+        float heading;
+    };
+    std::mt19937& RandomEngine()
+    {
+        static std::mt19937 generator(2026);
+        return generator;
+    }
+    float Random(float low, float high)
+    {
+        M_ASSERT(std::isfinite(low) && std::isfinite(high) && low <= high, "Invalid random bounds.");
+        return std::uniform_real_distribution<float>(low, high)(RandomEngine());
+    }
+    int NextTarget(int previous)
+    {
+        int index = std::uniform_int_distribution<int>(0, previous < 0 ? LargeCount - 1 : LargeCount - 2)(RandomEngine());
+        if (previous >= 0 && index >= previous) ++index;
+        return index;
+    }
+    XMMATRIX WorldMatrix(const FighterPose& pose, float scale)
+    {
+        return XMMatrixScaling(scale, scale, scale) *
+            XMMatrixRotationRollPitchYaw(pose.rotation.x, pose.rotation.y, pose.rotation.z) *
+            XMMatrixTranslation(pose.position.x, pose.position.y, pose.position.z);
+    }
+    InstanceData MakeInstance(const FighterPose& pose, float scale)
+    {
+        InstanceData data = {};
+        XMMATRIX world = WorldMatrix(pose, scale);
+        XMStoreFloat4x4(&data.world, world);
+        XMStoreFloat4x4(&data.invWorld, XMMatrixTranspose(XMMatrixInverse(nullptr, world)));
+        return data;
+    }
+    XMFLOAT3 MoveTowards(XMFLOAT3 from, XMFLOAT3 to, float step)
+    {
+        XMVECTOR a = XMLoadFloat3(&from), b = XMLoadFloat3(&to);
+        XMVECTOR delta = b - a;
+        float distance = XMVectorGetX(XMVector3Length(delta));
+        if (distance <= step || distance < 0.00001f) return to;
+        XMFLOAT3 result;
+        XMStoreFloat3(&result, a + delta * (step / distance));
+        return result;
+    }
+    float LerpAngle(float from, float to, float weight)
+    {
+        return from + std::remainder(to - from, XM_2PI) * weight;
+    }
+    bool RayBox(XMVECTOR origin, XMVECTOR direction, XMMATRIX world, float& distance)
+    {
+        XMMATRIX inverse = XMMatrixInverse(nullptr, world);
+        XMFLOAT3 o, d;
+        XMStoreFloat3(&o, XMVector3TransformCoord(origin, inverse));
+        XMStoreFloat3(&d, XMVector3TransformNormal(direction, inverse));
+        const float lo[3] = { -771.77f, -373.87f, -991.17f };
+        const float hi[3] = { 771.77f, 373.87f, 991.17f };
+        const float p[3] = { o.x, o.y, o.z }, v[3] = { d.x, d.y, d.z };
+        float enter = 0.0f, exit = 10000.0f;
+        for (int axis = 0; axis < 3; ++axis)
+        {
+            if (fabsf(v[axis]) < 0.00001f)
+            {
+                if (p[axis] < lo[axis] || p[axis] > hi[axis]) return false;
+                continue;
+            }
+            float a = (lo[axis] - p[axis]) / v[axis];
+            float b = (hi[axis] - p[axis]) / v[axis];
+            if (a > b) std::swap(a, b);
+            enter = std::max(enter, a);
+            exit = std::min(exit, b);
+            if (enter > exit) return false;
+        }
+        distance = enter;
+        return true;
+    }
 }
 
-GameController::~GameController()
-{}
-
-void GameController::Initialize(
-    HINSTANCE _hInstance,
-    int _nShowCmd
-)
+struct GameController::Scene
 {
-    m_windowC =
-        &WindowController::GetInstance();
+    ShaderColor color;
+    ShaderPhong phong;
+    ShaderWindow windowShader;
+    std::unique_ptr<Unit> light;
+    std::unique_ptr<Unit> largeMesh;
+    std::unique_ptr<Unit> smallMesh;
+    std::unique_ptr<Unit> window;
+    std::array<FighterPose, LargeCount> original;
+    std::array<FighterPose, LargeCount> current;
+    std::array<SmallFighter, SmallCount> smallFighters;
+    vector<InstanceData> largeInstances;
+    vector<InstanceData> smallInstances;
+    int selected = -1;
+    bool showSmall = false;
+    bool showWindow = false;
+};
 
-    m_windowC->Create(
-        _hInstance,
-        _nShowCmd,
-        WindowMode::WINDOWED
-    );
+GameController::GameController() : m_renderer(nullptr), m_windowC(nullptr), m_toolsC(nullptr) {}
+GameController::~GameController() {}
 
-    m_renderer =
-        &Renderer::GetInstance();
-
-    m_renderer->ConfigurePipeline(
-        false,
-        m_windowC->GetHWND(),
-        m_windowC->GetWindowWidth(),
-        m_windowC->GetWindowHeight()
-    );
-
-    FontController::GetInstance().Initialize(
-        m_renderer->GetDevice().Get(),
-        m_renderer->GetCommands(),
-        m_renderer->GetRenderTargets(),
-        Renderer::GetSwapChainCount()
-    );
-
-    Camera::SetCurrent(
-        new Camera(
-            m_windowC->GetWindowWidth(),
-            m_windowC->GetWindowHeight()
-        )
-    );
-
-    m_toolsC =
-        &ToolsController::GetInstance();
-
+void GameController::Initialize(HINSTANCE _hInstance, int _nShowCmd)
+{
+    m_windowC = &WindowController::GetInstance();
+    m_windowC->Create(_hInstance, _nShowCmd, WindowMode::WINDOWED);
+    m_renderer = &Renderer::GetInstance();
+    m_renderer->ConfigurePipeline(false, m_windowC->GetHWND(),
+        m_windowC->GetWindowWidth(), m_windowC->GetWindowHeight());
+    const auto backDesc = m_renderer->GetRenderTargets()[0]->GetDesc();
+    Camera::SetCurrent(new Camera(static_cast<int>(backDesc.Width), static_cast<int>(backDesc.Height)));
+    m_toolsC = &ToolsController::GetInstance();
     m_toolsC->LoadToolsLibrary();
-
-    srand(0);
-}
-
-float GameController::RndF(
-    float _min,
-    float _max
-)
-{
-    static std::random_device rd;
-
-    static std::mt19937 engine(
-        rd()
-    );
-
-    std::uniform_real_distribution<float>
-        distribution(
-            _min,
-            _max
-        );
-
-    return distribution(engine);
 }
 
 double GameController::GetTime()
 {
-    static LARGE_INTEGER frequency;
-
-    static BOOL initialized =
-        QueryPerformanceFrequency(
-            &frequency
-        );
-
-    LARGE_INTEGER currentTime;
-
-    QueryPerformanceCounter(
-        &currentTime
-    );
-
-    return
-        static_cast<double>(
-            currentTime.QuadPart
-            )
-        /
-        static_cast<double>(
-            frequency.QuadPart
-            );
+    LARGE_INTEGER frequency, now;
+    QueryPerformanceFrequency(&frequency);
+    QueryPerformanceCounter(&now);
+    return static_cast<double>(now.QuadPart) / frequency.QuadPart;
 }
 
-void GameController::SceneInitialize(
-    vector<IRenderable*>& _units,
-    ShaderColor& _shaderColor,
-    ShaderPhong& _shaderPhong
-)
+bool GameController::HandleMessages()
 {
-    Unit* light =
-        new Unit();
-
-    light->Initialize(
-        "Assets\\Models\\Teapot.obj",
-        &_shaderColor
-    );
-
-    light->SetPosition(
-        XMFLOAT3(
-            0.0f,
-            0.5f,
-            -2.5f
-        )
-    );
-
-    light->SetScale(
-        XMFLOAT3(
-            0.005f,
-            0.005f,
-            0.005f
-        )
-    );
-
-    _units.push_back(light);
-
-    Unit* unit =
-        new Unit();
-
-    unit->Initialize(
-        "Assets\\Models\\Teapot.obj",
-        &_shaderPhong
-    );
-
-    unit->SetPosition(
-        XMFLOAT3(
-            1.0f,
-            -0.25f,
-            -0.2f
-        )
-    );
-
-    unit->SetScale(
-        XMFLOAT3(
-            0.04f,
-            0.04f,
-            0.04f
-        )
-    );
-
-    _units.push_back(unit);
-
-    vector<InstanceData> instances;
-
-    instances.reserve(2000);
-
-    for (
-        int count = 0;
-        count < 2000;
-        count++
-        )
+    MSG msg = {};
+    while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
     {
-        InstanceData instanceData = {};
-
-        XMMATRIX worldMatrix =
-            XMMatrixScaling(
-                0.005f,
-                0.005f,
-                0.005f
-            )
-            *
-            XMMatrixTranslation(
-                RndF(-0.5f, 0.5f),
-                RndF(-0.5f, 0.5f),
-                RndF(-0.5f, 0.5f)
-            );
-
-        XMStoreFloat4x4(
-            &instanceData.world,
-            XMMatrixTranspose(
-                worldMatrix
-            )
-        );
-
-        XMVECTOR det;
-
-        XMMATRIX invWorld =
-            XMMatrixInverse(
-                &det,
-                worldMatrix
-            );
-
-        XMStoreFloat4x4(
-            &instanceData.invWorld,
-            XMMatrixTranspose(
-                invWorld
-            )
-        );
-
-        instances.push_back(
-            instanceData
-        );
+        if (msg.message == WM_QUIT) return false;
+        TranslateMessage(&msg);
+        DispatchMessage(&msg);
     }
-
-    unit =
-        new Unit();
-
-    unit->Initialize(
-        "Assets\\Models\\Teapot.obj",
-        &_shaderPhong,
-        &instances
-    );
-
-    unit->SetPosition(
-        XMFLOAT3(
-            0.0f,
-            0.0f,
-            0.0f
-        )
-    );
-
-    unit->SetScale(
-        XMFLOAT3(
-            1.0f,
-            1.0f,
-            1.0f
-        )
-    );
-
-    _units.push_back(unit);
+    return true;
 }
 
-void GameController::HandleInput(
-    Unit* _unit
-)
+void GameController::SceneInitialize(Scene& scene)
 {
-    auto pos =
-        _unit->GetPosition();
-
-    auto rot =
-        _unit->GetRotation();
-
-    auto scl =
-        _unit->GetScale();
-
-    if (m_windowC->GetKeyStates()[VK_RIGHT])
-        pos.x += 0.01f;
-
-    if (m_windowC->GetKeyStates()[VK_LEFT])
-        pos.x -= 0.01f;
-
-    if (m_windowC->GetKeyStates()[VK_UP])
-        pos.z += 0.01f;
-
-    if (m_windowC->GetKeyStates()[VK_DOWN])
-        pos.z -= 0.01f;
-
-    if (m_windowC->GetKeyStates()['Q'])
-        rot.y += 0.1f;
-
-    if (m_windowC->GetKeyStates()['W'])
-        rot.y -= 0.1f;
-
-    if (m_windowC->GetKeyStates()['A'])
-        scl.x -= 0.001f;
-
-    if (m_windowC->GetKeyStates()['S'])
-        scl.x += 0.001f;
-
-    if (scl.x < 0.001f)
-        scl.x = 0.001f;
-
-    _unit->SetPosition(
-        XMFLOAT3(
-            pos.x,
-            pos.y,
-            pos.z
-        )
-    );
-
-    _unit->SetRotation(
-        XMFLOAT3(
-            rot.x,
-            rot.y,
-            rot.z
-        )
-    );
-
-    _unit->SetScale(
-        XMFLOAT3(
-            scl.x,
-            scl.y,
-            scl.z
-        )
-    );
+    scene.color.Initialize();
+    scene.phong.Initialize();
+    scene.windowShader.Initialize();
+    const auto backDesc = m_renderer->GetRenderTargets()[0]->GetDesc();
+    float aspect = static_cast<float>(backDesc.Width) / static_cast<float>(backDesc.Height);
+    float x = 2.10f * aspect;
+    scene.original = {{
+        {{-x, 1.5f, 0.0f}, { 0.82f, 0.12f, 0.0f }},
+        {{ x, 1.5f, 0.0f}, { 0.82f,-0.12f, 0.0f }},
+        {{-x,-1.6f, 0.0f}, {-0.82f, 0.12f, 0.0f }},
+        {{ x,-1.6f, 0.0f}, {-0.82f,-0.12f, 0.0f }}
+    }};
+    scene.current = scene.original;
+    for (const auto& pose : scene.current) scene.largeInstances.push_back(MakeInstance(pose, LargeScale));
+    scene.largeMesh = std::make_unique<Unit>();
+    scene.largeMesh->Initialize("Assets\\Models\\Fighter.obj", &scene.phong, &scene.largeInstances);
+    scene.light = std::make_unique<Unit>();
+    scene.light->Initialize("Assets\\Models\\Teapot.obj", &scene.color);
+    scene.light->SetPosition(LightPosition);
+    scene.light->SetScale(XMFLOAT3(0.0035f, 0.0035f, 0.0035f));
+    scene.window = std::make_unique<Unit>();
+    scene.window->Initialize("Assets\\Models\\Window.obj", &scene.windowShader);
+    scene.window->SetScale(XMFLOAT3(0.50f, 0.50f, 0.50f));
+    scene.window->SetRotation(XMFLOAT3(0.05f, -0.20f, 0.025f));
+    scene.window->SetPosition(XMFLOAT3(-0.45f, -0.10f, -5.3f));
 }
 
-void GameController::UpdateBackground()
+void GameController::SpawnSmallFighters(Scene& scene)
 {
-    m_renderer->GetBGColor()[0] =
-        static_cast<float>(
-            m_toolsC->GetRedData()
-            );
-
-    m_renderer->GetBGColor()[1] =
-        static_cast<float>(
-            m_toolsC->GetGreenData()
-            );
-
-    m_renderer->GetBGColor()[2] =
-        static_cast<float>(
-            m_toolsC->GetBlueData()
-            );
-}
-
-void GameController::FocusRenderer()
-{
-    HWND hwnd = m_windowC->GetHWND();
-
-    ShowWindow(hwnd, SW_RESTORE);
-
-    SetWindowPos(
-        hwnd,
-        HWND_NOTOPMOST,
-        0,
-        0,
-        0,
-        0,
-        SWP_NOMOVE |
-        SWP_NOSIZE |
-        SWP_SHOWWINDOW
-    );
-
-    BringWindowToTop(hwnd);
-    SetForegroundWindow(hwnd);
-    SetActiveWindow(hwnd);
-    SetFocus(hwnd);
-}
-
-void GameController::CleanupScene(
-    vector<IRenderable*>& _units
-)
-{
-    for (auto unit : _units)
+    const auto backDesc = m_renderer->GetRenderTargets()[0]->GetDesc();
+    float aspect = static_cast<float>(backDesc.Width) / static_cast<float>(backDesc.Height);
+    scene.smallInstances.reserve(SmallCount);
+    for (auto& fighter : scene.smallFighters)
     {
-        delete unit;
+        fighter.position = XMFLOAT3(Random(-3.8f * aspect, 3.8f * aspect), Random(-3.7f, 3.7f), 0.0f);
+        fighter.target = NextTarget(-1);
+        fighter.destination = scene.current[fighter.target].position;
+        fighter.heading = 0;
+        scene.smallInstances.push_back(MakeInstance({fighter.position, XMFLOAT3(0.8f, 0, 0)}, SmallScale));
     }
+    scene.smallMesh = std::make_unique<Unit>();
+    scene.smallMesh->Initialize("Assets\\Models\\Fighter.obj", &scene.phong, &scene.smallInstances);
+}
 
-    _units.clear();
+void GameController::HandleInput(Scene& scene)
+{
+    scene.showSmall = m_toolsC->GetRedData() != 0;
+    scene.showWindow = m_toolsC->GetGreenData() != 0;
+    if (scene.showSmall && !scene.smallMesh) SpawnSmallFighters(scene);
+    POINT p;
+    if (!m_windowC->ConsumeClick(p)) return;
+    RECT client;
+    GetClientRect(m_windowC->GetHWND(), &client);
+    float width = static_cast<float>(client.right - client.left);
+    float height = static_cast<float>(client.bottom - client.top);
+    if (width <= 0 || height <= 0) return;
+    float x = 2.0f * p.x / width - 1.0f;
+    float y = 1.0f - 2.0f * p.y / height;
+    XMMATRIX inv = XMMatrixInverse(nullptr, Camera::Current()->GetViewProjection());
+    XMVECTOR start = XMVector3TransformCoord(XMVectorSet(x, y, 0, 1), inv);
+    XMVECTOR end = XMVector3TransformCoord(XMVectorSet(x, y, 1, 1), inv);
+    XMVECTOR direction = XMVector3Normalize(end - start);
+    float nearest = 10000.0f;
+    int hit = -1;
+    for (int i = 0; i < LargeCount; ++i)
+    {
+        float distance;
+        if (RayBox(start, direction, WorldMatrix(scene.current[i], LargeScale), distance) && distance < nearest)
+        {
+            nearest = distance;
+            hit = i;
+        }
+    }
+    if (hit >= 0) scene.selected = hit;
+}
 
-    delete Camera::Current();
+void GameController::UpdateLargeFighters(Scene& scene, float dt)
+{
+    for (int i = 0; i < LargeCount; ++i)
+    {
+        FighterPose target = scene.original[i];
+        if (i == scene.selected)
+        {
+            target.position = Center;
+            target.rotation = XMFLOAT3(-0.75f, 0.0f, 0.0f);
+        }
+        auto& pose = scene.current[i];
+        pose.position = MoveTowards(pose.position, target.position, 1.5f * dt);
+        float weight = 1.0f - expf(-2.0f * dt);
+        pose.rotation.x = LerpAngle(pose.rotation.x, target.rotation.x, weight);
+        pose.rotation.y = LerpAngle(pose.rotation.y, target.rotation.y, weight);
+        pose.rotation.z = LerpAngle(pose.rotation.z, target.rotation.z, weight);
+        scene.largeInstances[i] = MakeInstance(pose, LargeScale);
+    }
+    scene.largeMesh->UpdateInstances(scene.largeInstances);
+}
 
-    Camera::SetCurrent(nullptr);
+void GameController::UpdateSmallFighters(Scene& scene, float dt)
+{
+    if (!scene.smallMesh) return;
+    for (int i = 0; i < SmallCount; ++i)
+    {
+        auto& fighter = scene.smallFighters[i];
+        XMVECTOR delta = XMLoadFloat3(&fighter.destination) - XMLoadFloat3(&fighter.position);
+        if (XMVectorGetX(XMVector3Length(delta)) <= SmallSpeed * dt)
+        {
+            fighter.position = fighter.destination;
+            fighter.target = NextTarget(fighter.target);
+            fighter.destination = scene.current[fighter.target].position;
+            delta = XMLoadFloat3(&fighter.destination) - XMLoadFloat3(&fighter.position);
+        }
+        if (XMVectorGetX(XMVector3LengthSq(delta)) > 0.00000001f)
+        {
+            XMFLOAT3 dir;
+            XMStoreFloat3(&dir, XMVector3Normalize(delta));
+            fighter.heading = atan2f(-dir.x, dir.y);
+            fighter.position = MoveTowards(fighter.position, fighter.destination, SmallSpeed * dt);
+        }
+        scene.smallInstances[i] = MakeInstance({fighter.position, XMFLOAT3(-0.9f, 0, fighter.heading)}, SmallScale);
+    }
+    scene.smallMesh->UpdateInstances(scene.smallInstances);
+}
+
+void GameController::RenderScene(Scene& scene)
+{
+    scene.color.ResetCurrentObjectIndex();
+    scene.phong.ResetCurrentObjectIndex();
+    scene.windowShader.ResetCurrentObjectIndex();
+    vector<IRenderable*> opaque = {scene.light.get(), scene.largeMesh.get()};
+    m_renderer->RenderFinal(opaque, scene.showSmall ? scene.smallMesh.get() : nullptr,
+        scene.showWindow ? scene.window.get() : nullptr, Camera::Current()->GetViewProjection());
 }
 
 void GameController::Run()
 {
-    vector<IRenderable*> units;
-
-    ShaderColor shaderColor;
-    shaderColor.Initialize();
-
-    ShaderPhong shaderPhong;
-    shaderPhong.Initialize();
-
-    SceneInitialize(
-        units,
-        shaderColor,
-        shaderPhong
-    );
-
+    Scene scene;
+    SceneInitialize(scene);
     m_toolsC->ShowForm();
-
-    FocusRenderer();
-
-    MSG msg = {};
-
-    bool running = true;
-    bool firstFrame = true;
-
-    double lastTime =
-        GetTime();
-
-    int fps = 0;
-
-    wstring fpsS =
-        L"FPS: 0";
-
-    while (running)
+    double last = GetTime();
+    while (HandleMessages())
     {
-        while (
-            PeekMessage(
-                &msg,
-                NULL,
-                0,
-                0,
-                PM_REMOVE
-            )
-            )
-        {
-            if (msg.message == WM_QUIT)
-                running = false;
-
-            TranslateMessage(&msg);
-
-            DispatchMessage(&msg);
-        }
-
-        if (!running)
-            break;
-
-        double currentTime =
-            GetTime();
-
-        fps++;
-
-        double elapsed =
-            currentTime - lastTime;
-
-        if (elapsed >= 1.0)
-        {
-            fpsS =
-                L"FPS: " +
-                to_wstring(
-                    static_cast<int>(
-                        fps / elapsed
-                        )
-                );
-
-            fps = 0;
-
-            lastTime =
-                currentTime;
-        }
-
-        UpdateBackground();
-
-        HandleInput(
-            static_cast<Unit*>(
-                units[1]
-                )
-        );
-
-        FontController::GetInstance().Write(
-            fpsS,
-            L"Arial 20",
-            D2D1_RECT_F(
-                20,
-                80,
-                800,
-                120
-            ),
-            D2D1::ColorF::Yellow
-        );
-
-        shaderColor.ResetCurrentObjectIndex();
-
-        shaderPhong.ResetCurrentObjectIndex();
-
-        m_renderer->Render(
-            units,
-            Camera::Current()
-            ->GetViewProjection()
-        );
-
-        if (firstFrame)
-        {
-            FocusRenderer();
-
-            firstFrame = false;
-        }
+        double now = GetTime();
+        float dt = std::clamp(static_cast<float>(now - last), 0.0f, 0.10f);
+        last = now;
+        HandleInput(scene);
+        UpdateLargeFighters(scene, dt);
+        UpdateSmallFighters(scene, dt);
+        RenderScene(scene);
     }
-
-    CleanupScene(units);
-}   
+    m_renderer->WaitForPreviousFrame();
+    delete Camera::Current();
+    Camera::SetCurrent(nullptr);
+}

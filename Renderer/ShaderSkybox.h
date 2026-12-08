@@ -27,4 +27,7 @@ protected:
     virtual void CreateConstantBuffer(
         UINT64 _bufferSize
     ) override;
+
+private:
+    VTX_Pos m_layout;
 };

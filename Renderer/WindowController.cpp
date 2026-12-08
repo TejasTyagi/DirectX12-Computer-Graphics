@@ -1,4 +1,5 @@
 #include "WindowController.h"
+#include <windowsx.h>
 #include "Renderer.h"
 
 WindowController::WindowController()
@@ -17,7 +18,7 @@ WindowController::WindowController()
     m_windowHeight = 0;
     m_monitorWidth = 0;
     m_monitorHeight = 0;
-    memset(m_keyStates, 0, 256);
+    memset(m_keyStates, 0, sizeof(m_keyStates));
 }
 
 void WindowController::Create(
@@ -143,7 +144,7 @@ void WindowController::Initialize(
     {
     case WindowMode::WINDOWED:
 
-        style = WS_OVERLAPPEDWINDOW;
+        style = WS_OVERLAPPEDWINDOW & ~(WS_THICKFRAME | WS_MAXIMIZEBOX);
 
         DefaultSize();
 
@@ -196,15 +197,15 @@ void WindowController::Initialize(
         "Failed to create window."
     );
 
-    ShowWindow(
-        m_hwnd,
-        _showWnd
-    );
+    ShowWindow(m_hwnd, SW_SHOWNORMAL);
 
-    M_ASSERT(
-        UpdateWindow(m_hwnd),
-        "Failed to update window."
-    );
+    RECT client = {};
+    M_ASSERT(GetClientRect(m_hwnd, &client), "Failed to get client dimensions.");
+    m_windowWidth = client.right - client.left;
+    m_windowHeight = client.bottom - client.top;
+    M_ASSERT(m_windowWidth > 0 && m_windowHeight > 0, "Invalid window client dimensions.");
+
+    UpdateWindow(m_hwnd);
 }
 
 LRESULT CALLBACK WndProc(
@@ -220,6 +221,10 @@ LRESULT CALLBACK WndProc(
 
     switch (_message)
     {
+    case WM_LBUTTONDOWN:
+        wc->SetClick(GET_X_LPARAM(_lParam), GET_Y_LPARAM(_lParam));
+        break;
+
     case WM_DESTROY:
         PostQuitMessage(0);
         break;
@@ -231,15 +236,13 @@ LRESULT CALLBACK WndProc(
             PostQuitMessage(0);
         }
 
-        wc->GetKeyStates()
-            [_wParam] = false;
+        if (_wParam < 256) wc->GetKeyStates()[_wParam] = false;
 
         break;
 
     case WM_KEYDOWN:
 
-        wc->GetKeyStates()
-            [_wParam] = true;
+        if (_wParam < 256) wc->GetKeyStates()[_wParam] = true;
 
         break;
 

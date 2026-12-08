@@ -22,9 +22,9 @@ void __stdcall ShowToolsForm()
 extern "C" __declspec(dllexport)
 bool __stdcall GetToolsRedData()
 {
-    ToolsForm^ form =
-        (ToolsForm^)
-        Application::OpenForms[0];
+    if (Application::OpenForms->Count == 0) return false;
+    ToolsForm^ form = dynamic_cast<ToolsForm^>(Application::OpenForms[0]);
+    if (form == nullptr) return false;
 
     return
         form->
@@ -36,9 +36,9 @@ bool __stdcall GetToolsRedData()
 extern "C" __declspec(dllexport)
 bool __stdcall GetToolsGreenData()
 {
-    ToolsForm^ form =
-        (ToolsForm^)
-        Application::OpenForms[0];
+    if (Application::OpenForms->Count == 0) return false;
+    ToolsForm^ form = dynamic_cast<ToolsForm^>(Application::OpenForms[0]);
+    if (form == nullptr) return false;
 
     return
         form->
@@ -50,12 +50,5 @@ bool __stdcall GetToolsGreenData()
 extern "C" __declspec(dllexport)
 bool __stdcall GetToolsBlueData()
 {
-    ToolsForm^ form =
-        (ToolsForm^)
-        Application::OpenForms[0];
-
-    return
-        form->
-        checkBoxBlue->
-        Checked;
+    return false;
 }

@@ -91,10 +91,10 @@ void Texture::CreateTexture(
             DXGI_FORMAT_R8G8B8A8_UNORM;
 
         textureDesc.Width =
-            wc.GetWindowWidth();
+            backDesc.Width;
 
         textureDesc.Height =
-            wc.GetWindowHeight();
+            backDesc.Height;
 
         textureDesc.Flags =
             D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;

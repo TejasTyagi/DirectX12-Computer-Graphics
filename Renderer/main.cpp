@@ -1,17 +1,9 @@
 #include "GameController.h"
 
-int WINAPI main(
-    HINSTANCE hInstance,
-    HINSTANCE hPrevInstance,
-    LPSTR lpCmdLine,
-    int nShowCmd)
+int main()
 {
-    GameController* gc =
-        &GameController::GetInstance();
-
-    gc->Initialize(
-        hInstance,
-        nShowCmd);
-
-    gc->Run();
+    auto& gc = GameController::GetInstance();
+    gc.Initialize(GetModuleHandleW(nullptr), SW_SHOWNORMAL);
+    gc.Run();
+    return 0;
 }

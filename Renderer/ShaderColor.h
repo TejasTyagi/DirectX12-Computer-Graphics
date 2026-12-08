@@ -28,4 +28,8 @@ protected:
             UINT64 _bufferSize
         )
         override;   
+
+private:
+    VTX_Pos m_layout;
 };
+static_assert(sizeof(ShaderColor::CB_Color) == 208, "Constant buffer layout mismatch.");

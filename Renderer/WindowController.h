@@ -57,7 +57,18 @@ public:
         WindowMode _mode
     );
 
+    void SetClick(int x, int y) { m_click = { x, y }; m_hasClick = true; }
+    bool ConsumeClick(POINT& p)
+    {
+        if (!m_hasClick) return false;
+        p = m_click;
+        m_hasClick = false;
+        return true;
+    }
+
 private:
+    POINT m_click = {};
+    bool m_hasClick = false;
 
     // Methods
     void RegClass(HINSTANCE _hInstance);

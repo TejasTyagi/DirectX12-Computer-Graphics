@@ -1,55 +1,27 @@
 #pragma once
-
 #include "StandardIncludes.h"
 
 class Renderer;
 class ToolsController;
 class WindowController;
-class ShaderColor;
-class ShaderPhong;
-class IRenderable;
-class Unit;
-
 class GameController : public Singleton<GameController>
 {
 public:
     GameController();
     virtual ~GameController();
-
-    void Initialize(
-        HINSTANCE _hInstance,
-        int _nShowCmd
-    );
-
+    void Initialize(HINSTANCE _hInstance, int _nShowCmd);
     void Run();
-
 private:
-    float RndF(
-        float _min,
-        float _max
-    );
-
+    struct Scene;
     double GetTime();
-
-    void SceneInitialize(
-        vector<IRenderable*>& _units,
-        ShaderColor& _shaderColor,
-        ShaderPhong& _shaderPhong
-    );
-
-    void HandleInput(
-        Unit* _unit
-    );
-
-    void UpdateBackground();
-
-    void FocusRenderer();
-
-    void CleanupScene(
-        vector<IRenderable*>& _units
-    );
-
-    WindowController* m_windowC;
+    bool HandleMessages();
+    void SceneInitialize(Scene& scene);
+    void SpawnSmallFighters(Scene& scene);
+    void HandleInput(Scene& scene);
+    void UpdateLargeFighters(Scene& scene, float dt);
+    void UpdateSmallFighters(Scene& scene, float dt);
+    void RenderScene(Scene& scene);
     Renderer* m_renderer;
+    WindowController* m_windowC;
     ToolsController* m_toolsC;
 };

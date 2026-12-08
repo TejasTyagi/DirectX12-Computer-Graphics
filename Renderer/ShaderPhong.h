@@ -62,4 +62,8 @@ protected:
     virtual void CreateConstantBuffer(
         UINT64 _bufferSize
     ) override;
+
+private:
+    VTX_PosNormTexTanBit m_layout;
 };
+static_assert(sizeof(ShaderPhong::CB_Phong) == 1040, "Constant buffer layout mismatch.");

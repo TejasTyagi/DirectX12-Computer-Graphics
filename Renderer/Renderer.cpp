@@ -83,6 +83,10 @@ void Renderer::ConfigurePipeline(
 
     CreateRenderTargetView();
 
+    const auto backDesc = m_renderTargets[0]->GetDesc();
+    _wWidth = static_cast<int>(backDesc.Width);
+    _wHeight = static_cast<int>(backDesc.Height);
+
     CreateDepthBufferView(
         _wWidth,
         _wHeight
@@ -465,16 +469,15 @@ void Renderer::CreateDepthBufferView(
         "Failed to create depth buffer descriptor heap."
     );
 
+    const auto backDesc = m_renderTargets[0]->GetDesc();
     D3D12_RESOURCE_DESC depthDesc = {};
 
     depthDesc.Dimension =
         D3D12_RESOURCE_DIMENSION_TEXTURE2D;
 
-    depthDesc.Width =
-        _wWidth;
+    depthDesc.Width = backDesc.Width;
 
-    depthDesc.Height =
-        _wHeight;
+    depthDesc.Height = backDesc.Height;
 
     depthDesc.DepthOrArraySize = 1;
 
@@ -489,7 +492,7 @@ void Renderer::CreateDepthBufferView(
         D3D12_TEXTURE_LAYOUT_UNKNOWN;
 
     depthDesc.Flags =
-        D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+        D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL | D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE;
 
     D3D12_CLEAR_VALUE depthClear = {};
 
@@ -776,4 +779,55 @@ void Renderer::WaitForPreviousFrame()
 
     m_frameIndex =
         m_swapChain->GetCurrentBackBufferIndex();
+}
+
+void Renderer::RenderFinal(vector<IRenderable*>& _opaque, IRenderable* _small,
+    IRenderable* _window, XMMATRIX _viewProj)
+{
+    if (!m_initialized) return;
+    auto c = m_commands->GetCommandList().Get();
+    auto dsv = m_dsvHeap->GetCPUDescriptorHandleForHeapStart();
+    CD3DX12_CPU_DESCRIPTOR_HANDLE back(m_rtvHeap->GetCPUDescriptorHandleForHeapStart(),
+        m_frameIndex, m_rtvDescriptorSize);
+    auto* buffer = m_renderTargets[m_frameIndex].Get();
+    const float clear[4] = { 0, 0, 0, 0 };
+    m_commands->Reset();
+    m_commands->AddBarrier(buffer, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    c->OMSetRenderTargets(1, &back, FALSE, &dsv);
+    c->ClearRenderTargetView(back, clear, 0, nullptr);
+    c->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
+    c->RSSetViewports(1, &m_viewport);
+    c->RSSetScissorRects(1, &m_scissorRect);
+    auto draw = [&](IRenderable* object, XMMATRIX vp)
+    {
+        Shader* shader = object->GetShader();
+        shader->SetPipelineState(object);
+        shader->BindObjectCB();
+        object->Render(vp);
+        shader->IncrementCurrentObjectIndex();
+    };
+    for (auto* object : _opaque) draw(object, _viewProj);
+    if (_small)
+    {
+        auto* scene = m_postProcessor->GetTexRenderTarget()->GetTexture().Get();
+        auto target = m_postProcessor->GetRTVHandle();
+        m_commands->AddBarrier(scene, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+        c->OMSetRenderTargets(1, &target, FALSE, &dsv);
+        c->ClearRenderTargetView(target, clear, 0, nullptr);
+        draw(_small, _viewProj);
+        m_commands->AddBarrier(scene, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        c->OMSetRenderTargets(1, &back, FALSE, nullptr);
+        m_postProcessor->GetShader()->ResetCurrentObjectIndex();
+        draw(m_postProcessor, XMMatrixIdentity());
+    }
+    if (_window)
+    {
+        c->OMSetRenderTargets(1, &back, FALSE, &dsv);
+        draw(_window, _viewProj);
+    }
+    m_commands->AddBarrier(buffer, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
+    m_commands->Close();
+    m_commands->Execute();
+    M_ASSERT(SUCCEEDED(m_swapChain->Present(0, DXGI_PRESENT_ALLOW_TEARING)), "Present failed.");
+    WaitForPreviousFrame();
 }

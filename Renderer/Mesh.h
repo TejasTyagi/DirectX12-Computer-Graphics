@@ -27,6 +27,8 @@ public:
         XMMATRIX _viewProj
     ) override;
 
+    void UpdateInstances(const vector<InstanceData>& _instances);
+
 private:
     void CalculateTangents(
         vector<Vertex*> _vertices,

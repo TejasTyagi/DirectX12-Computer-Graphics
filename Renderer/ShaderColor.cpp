@@ -11,7 +11,7 @@ ShaderColor::ShaderColor()
 void ShaderColor::CreatePipelineState()
 {
     VTX_Pos* vtx =
-        new VTX_Pos();
+        &m_layout;
 
     SetVertexType(
         vtx

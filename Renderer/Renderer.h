@@ -83,6 +83,9 @@ public:
         XMMATRIX _viewProj
     );
 
+    void RenderFinal(vector<IRenderable*>& _opaque, IRenderable* _small,
+        IRenderable* _window, XMMATRIX _viewProj);
+
     void Destroy();
 
     void WaitForPreviousFrame();

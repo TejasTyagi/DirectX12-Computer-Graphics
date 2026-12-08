@@ -577,3 +577,16 @@ void Mesh::Render(
         );
     }
 }
+
+void Mesh::UpdateInstances(const vector<InstanceData>& _instances)
+{
+    M_ASSERT(m_instanceBuffer.Get() != nullptr, "Missing instance buffer.");
+    const size_t bytes = _instances.size() * sizeof(InstanceData);
+    M_ASSERT(bytes == m_instanceBufferView.SizeInBytes, "Instance count changed.");
+    void* mapped = nullptr;
+    CD3DX12_RANGE readRange(0, 0);
+    M_ASSERT(SUCCEEDED(m_instanceBuffer->Map(0, &readRange, &mapped)), "Instance map failed.");
+    memcpy(mapped, _instances.data(), bytes);
+    CD3DX12_RANGE written(0, bytes);
+    m_instanceBuffer->Unmap(0, &written);
+}

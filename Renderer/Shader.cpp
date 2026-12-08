@@ -228,54 +228,25 @@ void Shader::CreateRootSignature()
 
 void Shader::CreatePipelineState()
 {
-    CreatePipelineState(
-        EN_PSD_DEFAULT
-    );
+    CreatePipelineState(EN_PSD_DEFAULT);
+    const auto base = m_psoDescBase;
 
-    m_psoDescBase.RasterizerState.CullMode =
-        D3D12_CULL_MODE_FRONT;
+    m_psoDescBase.RasterizerState.CullMode = D3D12_CULL_MODE_FRONT;
+    m_psoDescBase.DepthStencilState.DepthEnable = FALSE;
+    CreatePipelineState(EN_PSD_CULL_FRONT);
 
-    m_psoDescBase.DepthStencilState.DepthEnable =
-        FALSE;
+    m_psoDescBase = base;
+    m_psoDescBase.RasterizerState.FillMode = D3D12_FILL_MODE_WIREFRAME;
+    CreatePipelineState(EN_PSD_WIREFRAME);
 
-    CreatePipelineState(
-        EN_PSD_CULL_FRONT
-    );
+    m_psoDescBase = base;
+    m_psoDescBase.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;
+    m_psoDescBase.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+    CreatePipelineState(EN_PSD_TRANSPARENT);
 
-    m_psoDescBase.RasterizerState.CullMode =
-        D3D12_CULL_MODE_BACK;
-
-    m_psoDescBase.RasterizerState.FillMode =
-        D3D12_FILL_MODE_SOLID;
-
-    m_psoDescBase.DepthStencilState.DepthEnable =
-        TRUE;
-
-    CreatePipelineState(
-        EN_PSD_WIREFRAME
-    );
-
-    m_psoDescBase.RasterizerState.CullMode =
-        D3D12_CULL_MODE_NONE;
-
-    m_psoDescBase.RasterizerState.FillMode =
-        D3D12_FILL_MODE_SOLID;
-
-    m_psoDescBase.DepthStencilState.DepthWriteMask =
-        D3D12_DEPTH_WRITE_MASK_ZERO;
-
-    m_psoDescBase.DepthStencilState.DepthEnable =
-        FALSE;
-
-    m_psoDescBase.DSVFormat =
-        DXGI_FORMAT_UNKNOWN;
-
-    m_psoDescBase.BlendState.RenderTarget[0].BlendEnable =
-        FALSE;
-
-    CreatePipelineState(
-        EN_PSD_POST_PROCESS
-    );
+    m_psoDescBase.DepthStencilState.DepthEnable = FALSE;
+    m_psoDescBase.DSVFormat = DXGI_FORMAT_UNKNOWN;
+    CreatePipelineState(EN_PSD_POST_PROCESS);
 }
 
 void Shader::CreatePipelineState(
