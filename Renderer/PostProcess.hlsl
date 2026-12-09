@@ -32,29 +32,82 @@ SamplerState PointSampler : register(s0);
 
 float4 PSMain(VS_OUTPUT input) : SV_Target
 {
-    float Gx[9] = { -1, 0, 1, -2, 0, 2, -1, 0, 1 };
-    float Gy[9] = { -1, -2, -1, 0, 0, 0, 1, 2, 1 };
+    float Gx[9] =
+    {
+        -1, 0, 1,
+        -2, 0, 2,
+        -1, 0, 1
+    };
+
+    float Gy[9] =
+    {
+        -1, -2, -1,
+         0, 0, 0,
+         1, 2, 1
+    };
+
     uint width, height;
+
     SceneTexture.GetDimensions(width, height);
-    float2 texel = 1.0f / float2(width, height);
-    float edgeX = 0, edgeY = 0;
-    float maskX = 0, maskY = 0;
+
+    int2 pixel = int2(input.Pos.xy);
+
+    int2 maximum =
+        int2(width - 1, height - 1);
+
+    float edgeX = 0.0f;
+    float edgeY = 0.0f;
+
+    float maskX = 0.0f;
+    float maskY = 0.0f;
+
     for (int i = 0; i < 3; ++i)
     {
         for (int j = 0; j < 3; ++j)
         {
-            float2 uv = saturate(input.UV + float2(j - 1, i - 1) * texel);
-            float4 color = SceneTexture.Sample(PointSampler, uv);
-            float intensity = dot(color.rgb, float3(0.299, 0.587, 0.114));
+            int2 location =
+                clamp(
+                    pixel + int2(j - 1, i - 1),
+                    int2(0, 0),
+                    maximum
+                );
+
+            float4 color =
+                SceneTexture.Load(
+                    int3(location, 0)
+                );
+
+            float intensity =
+                dot(
+                    color.rgb,
+                    float3(0.299f, 0.587f, 0.114f)
+                );
+
             int index = i * 3 + j;
+
             edgeX += intensity * Gx[index];
             edgeY += intensity * Gy[index];
+
             maskX += color.a * Gx[index];
             maskY += color.a * Gy[index];
         }
     }
-    float edge = saturate(max(length(float2(edgeX, edgeY)), 0.65f * length(float2(maskX, maskY))));
-    float coverage = SceneTexture.Sample(PointSampler, input.UV).a;
-    float alpha = max(coverage, edge);
-    return float4(edge.xxx / max(alpha, 0.0001f), alpha);
+
+    float edge =
+        length(float2(edgeX, edgeY));
+
+    float silhouette =
+        length(float2(maskX, maskY));
+
+    float strength =
+    saturate(
+        max(edge * 0.85f, silhouette * 0.65f)
+    );
+
+    return float4(
+        1.0f,
+        1.0f,
+        1.0f,
+        strength
+    );
 }

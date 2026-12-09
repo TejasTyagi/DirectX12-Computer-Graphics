@@ -144,7 +144,7 @@ void WindowController::Initialize(
     {
     case WindowMode::WINDOWED:
 
-        style = WS_OVERLAPPEDWINDOW & ~(WS_THICKFRAME | WS_MAXIMIZEBOX);
+        style = WS_OVERLAPPEDWINDOW;
 
         DefaultSize();
 

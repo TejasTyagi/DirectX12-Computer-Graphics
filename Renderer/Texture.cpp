@@ -84,6 +84,10 @@ void Texture::CreateTexture(
 
     if (m_ddsLoader == nullptr)
     {
+        D3D12_RESOURCE_DESC backDesc =
+            Renderer::GetInstance()
+            .GetRenderTargets()[0]->GetDesc();
+
         WindowController& wc =
             WindowController::GetInstance();
 

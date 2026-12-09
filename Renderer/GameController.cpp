@@ -14,11 +14,11 @@ namespace
 {
     constexpr int LargeCount = 4;
     constexpr int SmallCount = 100;
-    constexpr float LargeScale = 0.0018f;
+    constexpr float LargeScale = 0.00165f;
     constexpr float SmallScale = 0.00027f;
     constexpr float SmallSpeed = 0.58f;
     const XMFLOAT3 LightPosition(0.0f, 2.45f, -3.0f);
-    const XMFLOAT3 Center(0.0f, 0.0f, -3.8f);
+    const XMFLOAT3 Center(0.0f, -0.35f, -4.6f);
     struct FighterPose
     {
         XMFLOAT3 position;
@@ -126,16 +126,40 @@ struct GameController::Scene
 GameController::GameController() : m_renderer(nullptr), m_windowC(nullptr), m_toolsC(nullptr) {}
 GameController::~GameController() {}
 
-void GameController::Initialize(HINSTANCE _hInstance, int _nShowCmd)
+void GameController::Initialize(
+    HINSTANCE _hInstance,
+    int _nShowCmd
+)
 {
     m_windowC = &WindowController::GetInstance();
-    m_windowC->Create(_hInstance, _nShowCmd, WindowMode::WINDOWED);
+
+    m_windowC->Create(
+        _hInstance,
+        SW_SHOWNORMAL,
+        WindowMode::WINDOWED
+    );
+
     m_renderer = &Renderer::GetInstance();
-    m_renderer->ConfigurePipeline(false, m_windowC->GetHWND(),
-        m_windowC->GetWindowWidth(), m_windowC->GetWindowHeight());
-    const auto backDesc = m_renderer->GetRenderTargets()[0]->GetDesc();
-    Camera::SetCurrent(new Camera(static_cast<int>(backDesc.Width), static_cast<int>(backDesc.Height)));
+
+    m_renderer->ConfigurePipeline(
+        false,
+        m_windowC->GetHWND(),
+        m_windowC->GetWindowWidth(),
+        m_windowC->GetWindowHeight()
+    );
+
+    const auto backDesc =
+        m_renderer->GetRenderTargets()[0]->GetDesc();
+
+    Camera::SetCurrent(
+        new Camera(
+            static_cast<int>(backDesc.Width),
+            static_cast<int>(backDesc.Height)
+        )
+    );
+
     m_toolsC = &ToolsController::GetInstance();
+
     m_toolsC->LoadToolsLibrary();
 }
 
@@ -166,13 +190,14 @@ void GameController::SceneInitialize(Scene& scene)
     scene.windowShader.Initialize();
     const auto backDesc = m_renderer->GetRenderTargets()[0]->GetDesc();
     float aspect = static_cast<float>(backDesc.Width) / static_cast<float>(backDesc.Height);
-    float x = 2.10f * aspect;
-    scene.original = {{
-        {{-x, 1.5f, 0.0f}, { 0.82f, 0.12f, 0.0f }},
-        {{ x, 1.5f, 0.0f}, { 0.82f,-0.12f, 0.0f }},
-        {{-x,-1.6f, 0.0f}, {-0.82f, 0.12f, 0.0f }},
-        {{ x,-1.6f, 0.0f}, {-0.82f,-0.12f, 0.0f }}
-    }};
+    float x = 2.45f * aspect;
+
+    scene.original = { {
+        { { -x, 1.95f, 0.0f },{ -0.30f, 0.0f, 0.0f } },
+        { { x, 1.95f, 0.0f },{ -0.30f, 0.0f, 0.0f } },
+        { { -x,-1.85f, 0.0f },{ -0.30f, 0.0f, 0.0f } },
+        { { x,-1.85f, 0.0f },{ -0.30f, 0.0f, 0.0f } }
+    } };
     scene.current = scene.original;
     for (const auto& pose : scene.current) scene.largeInstances.push_back(MakeInstance(pose, LargeScale));
     scene.largeMesh = std::make_unique<Unit>();
@@ -180,7 +205,7 @@ void GameController::SceneInitialize(Scene& scene)
     scene.light = std::make_unique<Unit>();
     scene.light->Initialize("Assets\\Models\\Teapot.obj", &scene.color);
     scene.light->SetPosition(LightPosition);
-    scene.light->SetScale(XMFLOAT3(0.0035f, 0.0035f, 0.0035f));
+    scene.light->SetScale(XMFLOAT3(0.007f, 0.007f, 0.007f));
     scene.window = std::make_unique<Unit>();
     scene.window->Initialize("Assets\\Models\\Window.obj", &scene.windowShader);
     scene.window->SetScale(XMFLOAT3(0.50f, 0.50f, 0.50f));
@@ -237,25 +262,42 @@ void GameController::HandleInput(Scene& scene)
     if (hit >= 0) scene.selected = hit;
 }
 
-void GameController::UpdateLargeFighters(Scene& scene, float dt)
+void GameController::UpdateLargeFighters(
+    Scene& scene,
+    float dt
+)
 {
     for (int i = 0; i < LargeCount; ++i)
     {
         FighterPose target = scene.original[i];
+
         if (i == scene.selected)
         {
             target.position = Center;
-            target.rotation = XMFLOAT3(-0.75f, 0.0f, 0.0f);
         }
+
         auto& pose = scene.current[i];
-        pose.position = MoveTowards(pose.position, target.position, 1.5f * dt);
-        float weight = 1.0f - expf(-2.0f * dt);
-        pose.rotation.x = LerpAngle(pose.rotation.x, target.rotation.x, weight);
-        pose.rotation.y = LerpAngle(pose.rotation.y, target.rotation.y, weight);
-        pose.rotation.z = LerpAngle(pose.rotation.z, target.rotation.z, weight);
-        scene.largeInstances[i] = MakeInstance(pose, LargeScale);
+
+        pose.position =
+            MoveTowards(
+                pose.position,
+                target.position,
+                1.5f * dt
+            );
+
+        pose.rotation =
+            scene.original[i].rotation;
+
+        scene.largeInstances[i] =
+            MakeInstance(
+                pose,
+                LargeScale
+            );
     }
-    scene.largeMesh->UpdateInstances(scene.largeInstances);
+
+    scene.largeMesh->UpdateInstances(
+        scene.largeInstances
+    );
 }
 
 void GameController::UpdateSmallFighters(Scene& scene, float dt)
